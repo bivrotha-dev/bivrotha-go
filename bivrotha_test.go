@@ -1,13 +1,16 @@
 package bivrotha
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"reflect"
+	"regexp"
 	"testing"
 	"time"
 )
@@ -35,6 +38,16 @@ type tcase struct {
 	SameKey     bool           `json:"sameIdempotencyKey"`
 	ErrorStatus int            `json:"errorStatus"`
 	BatchEvents []string       `json:"batchEvents"`
+	Live        bool           `json:"live"`
+	UUIDv7      bool           `json:"uuidv7"`
+}
+
+var v7 = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+
+func TestGeneratedEnvelopeInSync(t *testing.T) {
+	if out, err := exec.Command("node", "../py/gen_envelope.mjs", "--check").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
 }
 
 func subset(want, got any) bool {
@@ -63,76 +76,109 @@ func TestConformance(t *testing.T) {
 	if err := json.Unmarshal(raw, &f); err != nil {
 		t.Fatal(err)
 	}
+	edgeURL, propID, propSecret := os.Getenv("BV_EDGE_URL"), os.Getenv("BV_PROPERTY_ID"), os.Getenv("BV_PROPERTY_SECRET")
+	live := edgeURL != "" && propID != "" && propSecret != ""
 	for _, c := range f.Cases {
-		t.Run(c.Name, func(t *testing.T) {
-			type seen struct {
-				path, auth, key string
-				body            map[string]any
+		for _, mode := range []string{"fake", "live"} {
+			if mode == "live" && !(live && c.Live) {
+				continue
 			}
-			var got []seen
-			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				b, _ := io.ReadAll(r.Body)
-				var m map[string]any
-				_ = json.Unmarshal(b, &m)
-				got = append(got, seen{r.URL.Path, r.Header.Get("authorization"), r.Header.Get("idempotency-key"), m})
-				w.WriteHeader(c.Response[len(got)-1])
-				_, _ = w.Write([]byte("{}"))
-			}))
-			defer srv.Close()
-			cl, _ := New(Options{BaseURL: srv.URL, APIKey: "k", Sleep: func(time.Duration) {}})
-			if c.Consent != nil {
-				cl.SetConsent(c.Consent...)
-			}
-			var gotErr error
-			ctx := context.Background()
-			for _, call := range c.Calls {
-				var err error
-				switch call.Op {
-				case "track":
-					_, err = cl.Track(ctx, Event{call.Event, call.Props, call.Subject, call.Purpose})
-				case "batch":
-					var evs []Event
-					for _, e := range call.Events {
-						evs = append(evs, Event{Name: e.Event, Purpose: e.Purpose})
+			c, mode := c, mode
+			t.Run(c.Name+"/"+mode, func(t *testing.T) {
+				type seen struct {
+					path, auth, key string
+					body            map[string]any
+				}
+				var got []seen
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					b, _ := io.ReadAll(r.Body)
+					var m map[string]any
+					_ = json.Unmarshal(b, &m)
+					got = append(got, seen{r.URL.Path, r.Header.Get("authorization"), r.Header.Get("idempotency-key"), m})
+					code, resp := 0, []byte("{}")
+					if mode == "live" { // forward to the real edge and relay its answer
+						up, _ := http.NewRequest("POST", edgeURL+r.URL.Path, bytes.NewReader(b))
+						for _, h := range []string{"content-type", "x-bivrotha-property", "x-bivrotha-secret", "idempotency-key"} {
+							up.Header.Set(h, r.Header.Get(h))
+						}
+						res, err := http.DefaultClient.Do(up)
+						if err != nil {
+							t.Error(err)
+							w.WriteHeader(502)
+							return
+						}
+						code = res.StatusCode
+						resp, _ = io.ReadAll(res.Body)
+						res.Body.Close()
+					} else {
+						code = c.Response[len(got)-1]
 					}
-					_, err = cl.Batch(ctx, evs)
-				default:
-					_, err = cl.Identify(ctx, Subject{AccountID: call.AccountID}, call.Contact, nil, "")
+					w.WriteHeader(code)
+					_, _ = w.Write(resp)
+				}))
+				defer srv.Close()
+				o := Options{BaseURL: srv.URL, APIKey: "k", Sleep: func(time.Duration) {}}
+				if mode == "live" {
+					o.APIKey, o.PropertyID = propSecret, propID
 				}
-				if err != nil {
-					gotErr = err
+				cl, _ := New(o)
+				if c.Consent != nil {
+					cl.SetConsent(c.Consent...)
 				}
-			}
-			if len(got) != c.Requests {
-				t.Fatalf("requests = %d, want %d", len(got), c.Requests)
-			}
-			if c.ErrorStatus != 0 {
-				if e, ok := gotErr.(*Error); !ok || e.Status != c.ErrorStatus {
-					t.Fatalf("err = %v", gotErr)
+				var gotErr error
+				ctx := context.Background()
+				for _, call := range c.Calls {
+					var err error
+					switch call.Op {
+					case "track":
+						_, err = cl.Track(ctx, Event{call.Event, call.Props, call.Subject, call.Purpose})
+					case "batch":
+						var evs []Event
+						for _, e := range call.Events {
+							evs = append(evs, Event{Name: e.Event, Purpose: e.Purpose})
+						}
+						_, err = cl.Batch(ctx, evs)
+					default:
+						_, err = cl.Identify(ctx, Subject{AccountID: call.AccountID}, call.Contact, nil, "")
+					}
+					if err != nil {
+						gotErr = err
+					}
 				}
-			} else if gotErr != nil {
-				t.Fatal(gotErr)
-			}
-			if c.SameKey && got[0].key != got[1].key {
-				t.Fatal("idempotency key changed across retry")
-			}
-			if c.Path != "" {
-				if got[0].path != c.Path || got[0].auth != "Bearer k" {
-					t.Fatalf("path/auth = %s %s", got[0].path, got[0].auth)
+				if len(got) != c.Requests {
+					t.Fatalf("requests = %d, want %d", len(got), c.Requests)
 				}
-			}
-			if c.Body != nil && !subset(c.Body, got[0].body) {
-				t.Fatalf("body = %v", got[0].body)
-			}
-			if c.BatchEvents != nil {
-				var names []string
-				for _, e := range got[0].body["events"].([]any) {
-					names = append(names, e.(map[string]any)["event"].(string))
+				if c.ErrorStatus != 0 {
+					if e, ok := gotErr.(*Error); !ok || e.Status != c.ErrorStatus {
+						t.Fatalf("err = %v", gotErr)
+					}
+				} else if gotErr != nil {
+					t.Fatal(gotErr)
 				}
-				if !reflect.DeepEqual(names, c.BatchEvents) {
-					t.Fatalf("batch = %v", names)
+				if c.SameKey && got[0].key != got[1].key {
+					t.Fatal("idempotency key changed across retry")
 				}
-			}
-		})
+				if c.Path != "" {
+					if got[0].path != c.Path || (mode != "live" && got[0].auth != "Bearer k") {
+						t.Fatalf("path/auth = %s %s", got[0].path, got[0].auth)
+					}
+				}
+				if c.UUIDv7 && !v7.MatchString(got[0].body["eventId"].(string)) {
+					t.Fatalf("eventId not uuidv7: %v", got[0].body["eventId"])
+				}
+				if c.Body != nil && !subset(c.Body, got[0].body) {
+					t.Fatalf("body = %v", got[0].body)
+				}
+				if c.BatchEvents != nil {
+					var names []string
+					for _, e := range got[0].body["events"].([]any) {
+						names = append(names, e.(map[string]any)["eventName"].(string))
+					}
+					if !reflect.DeepEqual(names, c.BatchEvents) {
+						t.Fatalf("batch = %v", names)
+					}
+				}
+			})
+		}
 	}
 }

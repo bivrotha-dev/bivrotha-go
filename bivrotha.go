@@ -49,7 +49,8 @@ type Options struct {
 	APIKey       string
 	ClientID     string
 	ClientSecret string
-	MaxRetries   int // 0 means 3; negative disables retries
+	PropertyID   string // set: APIKey is a property secret, sent as X-Bivrotha-* headers
+	MaxRetries   int    // 0 means 3; negative disables retries
 	HTTP         *http.Client
 	Sleep        func(time.Duration)
 }
@@ -127,10 +128,15 @@ func NormalizeContact(c Contact) Contact {
 	return out
 }
 
+// uuid returns a UUIDv7 (the edge requires v7 event ids).
 func uuid() string {
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
-	b[6] = b[6]&0x0f | 0x40
+	ms := uint64(time.Now().UnixMilli())
+	for i := 0; i < 6; i++ {
+		b[i] = byte(ms >> (8 * (5 - i)))
+	}
+	b[6] = b[6]&0x0f | 0x70
 	b[8] = b[8]&0x3f | 0x80
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
@@ -198,9 +204,12 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 }
 
 func (c *Client) once(ctx context.Context, method, path string, payload []byte, idem string) (int, []byte, error) {
-	tok, err := c.token(ctx)
-	if err != nil {
-		return 0, nil, err
+	var tok string
+	if c.o.PropertyID == "" {
+		var err error
+		if tok, err = c.token(ctx); err != nil {
+			return 0, nil, err
+		}
 	}
 	var rd io.Reader
 	if payload != nil {
@@ -210,7 +219,12 @@ func (c *Client) once(ctx context.Context, method, path string, payload []byte, 
 	if err != nil {
 		return 0, nil, err
 	}
-	req.Header.Set("authorization", "Bearer "+tok)
+	if c.o.PropertyID != "" {
+		req.Header.Set("x-bivrotha-property", c.o.PropertyID)
+		req.Header.Set("x-bivrotha-secret", c.o.APIKey)
+	} else {
+		req.Header.Set("authorization", "Bearer "+tok)
+	}
 	if payload != nil {
 		req.Header.Set("content-type", "application/json")
 	}
@@ -226,16 +240,30 @@ func (c *Client) once(ctx context.Context, method, path string, payload []byte, 
 	return res.StatusCode, raw, err
 }
 
-func envelope(id string, e Event) map[string]any {
-	if e.Purpose == "" {
-		e.Purpose = DefaultPurpose
+// envelope builds the proto-JSON event.v1.Envelope. The scoped id falls back to account/anonymous id, then the event id.
+func envelope(id, name string, props Props, who Subject, purpose string, ids []WireIdentifier) WireEnvelope {
+	if purpose == "" {
+		purpose = DefaultPurpose
 	}
-	if e.Props == nil {
-		e.Props = Props{}
+	if p, ok := purposes[purpose]; ok {
+		purpose = p
 	}
-	return map[string]any{
-		"event_id": id, "event": e.Name, "timestamp": time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
-		"subject": e.Subject, "properties": e.Props, "purpose": e.Purpose,
+	if props == nil {
+		props = Props{}
+	}
+	scoped := who.AccountID
+	if who.AnonymousID != "" {
+		scoped = who.AnonymousID
+	}
+	if scoped == "" {
+		scoped = id
+	}
+	return WireEnvelope{
+		EventId: id, EventName: name, SchemaVersion: 1, OccurredAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
+		Subject:    &WireSubject{PropertyIdScoped: scoped, AccountId: who.AccountID, Identifiers: ids},
+		Purposes:   []string{purpose},
+		Attributes: props,
+		Provenance: &WireProvenance{Sdk: "bivrotha-go", SdkVersion: "0.1.0"},
 	}
 }
 
@@ -246,15 +274,15 @@ func (c *Client) Track(ctx context.Context, e Event) (sent bool, err error) {
 		return false, nil
 	}
 	id := uuid()
-	return true, c.send(ctx, "POST", "/v1/events", envelope(id, e), id, nil)
+	return true, c.send(ctx, "POST", "/v1/events", envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id, nil)
 }
 
 // Batch sends only consented events and returns how many.
 func (c *Client) Batch(ctx context.Context, events []Event) (int, error) {
-	items := []map[string]any{}
+	items := []WireEnvelope{}
 	for _, e := range events {
 		if c.allowed(e.Purpose) {
-			items = append(items, envelope(uuid(), e))
+			items = append(items, envelope(uuid(), e.Name, e.Props, e.Subject, e.Purpose, nil))
 		}
 	}
 	if len(items) == 0 {
@@ -268,14 +296,18 @@ func (c *Client) Identify(ctx context.Context, who Subject, contact *Contact, tr
 	if !c.allowed(purpose) {
 		return false, nil
 	}
-	body := map[string]any{"subject": who}
+	var ids []WireIdentifier
 	if contact != nil {
-		body["contact"] = NormalizeContact(*contact)
+		n := NormalizeContact(*contact)
+		if n.Email != "" {
+			ids = append(ids, WireIdentifier{Kind: "email", Value: n.Email})
+		}
+		if n.Phone != "" {
+			ids = append(ids, WireIdentifier{Kind: "phone", Value: n.Phone})
+		}
 	}
-	if traits != nil {
-		body["traits"] = traits
-	}
-	return true, c.send(ctx, "POST", "/v1/identify", body, uuid(), nil)
+	id := uuid()
+	return true, c.send(ctx, "POST", "/v1/identify", envelope(id, "identify", traits, who, purpose, ids), id, nil)
 }
 
 func (c *Client) Features(ctx context.Context, subject string, patterns []string, purpose string) (map[string]any, error) {
