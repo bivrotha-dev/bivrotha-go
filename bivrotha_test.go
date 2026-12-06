@@ -45,6 +45,9 @@ type tcase struct {
 var v7 = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
 func TestGeneratedEnvelopeInSync(t *testing.T) {
+	if _, err := os.Stat("../../proto"); err != nil {
+		t.Skip("needs the monorepo's proto/ (standalone mirror)")
+	}
 	if out, err := exec.Command("node", "../py/gen_envelope.mjs", "--check").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
