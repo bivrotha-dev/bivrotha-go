@@ -1,11 +1,49 @@
 # Bivrotha Go SDK
 
-Server-side Go client for sending events to Bivrotha.
+Server-side Go client for sending consent-gated events to Bivrotha. Standard library only.
 
+## Install
+
+```sh
+go get github.com/bivrotha-dev/bivrotha-go@latest
 ```
-go get github.com/bivrotha-dev/bivrotha-go
+
+## Usage
+
+```go
+import bivrotha "github.com/bivrotha-dev/bivrotha-go"
+
+c, err := bivrotha.New(bivrotha.Options{
+	BaseURL:    "https://edge.bivrotha.com",
+	APIKey:     os.Getenv("BIVROTHA_PROPERTY_SECRET"),
+	PropertyID: os.Getenv("BIVROTHA_PROPERTY_ID"), // or ClientID + ClientSecret for OAuth
+})
+if err != nil { return err }
+
+c.SetConsent("analytics") // fail-closed: nothing is sent before this
+sent, err := c.Track(ctx, bivrotha.Event{Name: "purchase", Props: bivrotha.Props{"total": 42},
+	Subject: bivrotha.Subject{AccountID: "u_1"}})
+n, err := c.Batch(ctx, []bivrotha.Event{{Name: "view"}, {Name: "ad_click", Purpose: "advertising"}}) // n == 1
+_, err = c.Identify(ctx, bivrotha.Subject{AccountID: "u_1"}, &bivrotha.Contact{Email: "a@b.com"}, nil, "")
 ```
 
-Docs: https://bivrotha.com/docs
+| Method | Route |
+|---|---|
+| `SetConsent(purposes...)` | – (unset = everything dropped) |
+| `Track(ctx, Event) (sent bool, err error)` | `POST /v1/events` |
+| `Batch(ctx, []Event) (int, error)` | `POST /v1/batch` |
+| `Identify(ctx, Subject, *Contact, Props, purpose) (bool, error)` | `POST /v1/identify` |
+| `Features(ctx, subject, patterns, purpose)` | `GET /v1/profiles/{subject}/features` |
+| `Recommend(ctx, RecommendRequest)` | `POST /v1/recommend` |
 
-This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.
+429 and 5xx are retried (`MaxRetries`, default 3) with the same idempotency key; other failures
+return `*bivrotha.Error` with `Status`. Releases are git tags (`vX.Y.Z`); the Go module proxy and
+pkg.go.dev pick them up.
+
+Tests: `go test ./...` (includes the shared `conformance.json` cases).
+
+## Compatibility and support
+
+- Feature support across every SDK: [SDK support matrix](SUPPORT-MATRIX.md). Every mobile SDK passes the same conformance suite (`mobile-conformance.json`: consent gating, batching, retries, UUIDv7 ids, purposes); every server SDK passes `conformance.json`.
+- Versioning: semver. Before 1.0 a minor release may change the API and says so in `CHANGELOG.md`; see the [stability promise](STABILITY.md).
+- This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.
