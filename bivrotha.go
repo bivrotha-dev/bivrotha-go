@@ -59,13 +59,60 @@ type Options struct {
 	Sleep        func(time.Duration)
 }
 
-// Error is returned for non-retryable (or exhausted) HTTP failures.
-type Error struct {
-	Status int
-	Body   string
+// FieldError names one invalid request field.
+type FieldError struct {
+	Path string `json:"path"`
+	Rule string `json:"rule"`
 }
 
-func (e *Error) Error() string { return fmt.Sprintf("bivrotha: http %d: %s", e.Status, e.Body) }
+// Error is returned for non-retryable (or exhausted) HTTP failures. Code, Message, Fields,
+// RequestID and Docs come from the API error shape {error, message, fields, requestId, docs}.
+type Error struct {
+	Status    int
+	Body      string
+	Code      string
+	Message   string
+	Fields    []FieldError
+	RequestID string
+	Docs      string
+}
+
+func newError(status int, body string) *Error {
+	var j struct {
+		Error     string       `json:"error"`
+		Code      string       `json:"code"`
+		Message   string       `json:"message"`
+		Fields    []FieldError `json:"fields"`
+		RequestID string       `json:"requestId"`
+		Docs      string       `json:"docs"`
+	}
+	_ = json.Unmarshal([]byte(body), &j) // non-JSON bodies keep the zero values
+	e := &Error{Status: status, Body: body, Code: j.Error, Message: j.Message,
+		Fields: j.Fields, RequestID: j.RequestID, Docs: j.Docs}
+	if e.Code == "" {
+		e.Code = j.Code
+	}
+	if e.Code == "" {
+		e.Code = fmt.Sprintf("http_%d", status)
+	}
+	if e.Message == "" {
+		e.Message = body
+		if len(e.Message) > 500 {
+			e.Message = e.Message[:500]
+		}
+	}
+	if e.Message == "" {
+		e.Message = e.Code
+	}
+	return e
+}
+
+func (e *Error) Error() string {
+	return fmt.Sprintf("bivrotha: http %d %s: %s", e.Status, e.Code, e.Message)
+}
+
+// Retryable is true for 408, 429 and 5xx.
+func (e *Error) Retryable() bool { return e.Status == 408 || e.Status == 429 || e.Status >= 500 }
 
 type Client struct {
 	o       Options
@@ -171,7 +218,7 @@ func (c *Client) token(ctx context.Context) (string, error) {
 	defer res.Body.Close()
 	raw, _ := io.ReadAll(res.Body)
 	if res.StatusCode >= 300 {
-		return "", &Error{res.StatusCode, "token request failed"}
+		return "", newError(res.StatusCode, "token request failed")
 	}
 	var j struct {
 		AccessToken string `json:"access_token"`
@@ -202,7 +249,7 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 			return nil
 		}
 		if err == nil && (!(status == 429 || status >= 500) || last) {
-			return &Error{status, string(raw)}
+			return newError(status, string(raw))
 		}
 		if err != nil && (last || ctx.Err() != nil) {
 			return err

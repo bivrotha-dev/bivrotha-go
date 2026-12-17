@@ -37,7 +37,8 @@ _, err = c.Identify(ctx, bivrotha.Subject{AccountID: "u_1"}, &bivrotha.Contact{E
 | `Recommend(ctx, RecommendRequest)` | `POST /v1/recommend` |
 
 429 and 5xx are retried (`MaxRetries`, default 3) with the same idempotency key; other failures
-return `*bivrotha.Error` with `Status`. Releases are git tags (`vX.Y.Z`); the Go module proxy and
+return `*bivrotha.Error` with `Status`, `Code`, `Message`, `Fields`, `RequestID`, `Docs` and
+`Retryable()` (the API error shape). Releases are git tags (`vX.Y.Z`); the Go module proxy and
 pkg.go.dev pick them up.
 
 Tests: `go test ./...` (includes the shared `conformance.json` cases).
