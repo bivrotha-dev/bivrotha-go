@@ -1,3 +1,3 @@
-module github.com/bivrotha/bivrotha-go
+module github.com/bivrotha-dev/bivrotha-go
 
 go 1.22

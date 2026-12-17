@@ -3,7 +3,7 @@
 Server-side Go client for sending events to Bivrotha.
 
 ```
-go get github.com/bivrotha/bivrotha-go
+go get github.com/bivrotha-dev/bivrotha-go
 ```
 
 Docs: https://bivrotha.com/docs
