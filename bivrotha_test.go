@@ -185,3 +185,21 @@ func TestConformance(t *testing.T) {
 		}
 	}
 }
+
+// C7: client credentials go to TokenURL (the management app), never BaseURL+"/v1/oauth/token".
+func TestTokenURL(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.URL.Path
+		_, _ = w.Write([]byte(`{"access_token":"jwt","expires_in":600}`))
+	}))
+	defer srv.Close()
+	c, err := New(Options{BaseURL: "https://edge.invalid", ClientID: "i", ClientSecret: "s", TokenURL: srv.URL + "/api/oauth/token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok, err := c.token(context.Background())
+	if err != nil || tok != "jwt" || got != "/api/oauth/token" {
+		t.Fatalf("tok=%q path=%q err=%v", tok, got, err)
+	}
+}
