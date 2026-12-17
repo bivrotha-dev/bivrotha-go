@@ -42,6 +42,20 @@ pkg.go.dev pick them up.
 
 Tests: `go test ./...` (includes the shared `conformance.json` cases).
 
+## Flags
+
+Flags are evaluated in-process from the cached ruleset (`GET /v1/flags`, re-read every
+`Options.FlagsTTL`, default 30s), with the same hash and rules as the engine and every other SDK
+(pinned by `sdk/flags-v2-vectors.json`). Pass the account id once known as the subject, so a person
+sees one variant on every device. A random assignment tracks one `$exposure` per subject.
+
+```go
+c.SetConsent("analytics", "personalization")
+v := c.Flag(ctx, "checkout", "acct_1", bivrotha.FlagOptions{Traits: map[string]any{"plan": "pro"}})
+limit := bivrotha.FlagValue(ctx, c, "limit", "acct_1", 10.0, bivrotha.FlagOptions{}) // JSON numbers are float64
+d := c.FlagDecision(ctx, "checkout", "acct_1", bivrotha.FlagOptions{}) // Variant, Value, Exposure, Reason
+```
+
 ## Compatibility and support
 
 - Feature support across every SDK: [SDK support matrix](SUPPORT-MATRIX.md). Every mobile SDK passes the same conformance suite (`mobile-conformance.json`: consent gating, batching, retries, UUIDv7 ids, purposes); every server SDK passes `conformance.json`.

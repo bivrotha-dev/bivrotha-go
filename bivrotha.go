@@ -57,6 +57,8 @@ type Options struct {
 	MaxRetries   int    // 0 means 3; negative disables retries
 	HTTP         *http.Client
 	Sleep        func(time.Duration)
+	FlagsTTL     time.Duration // how long the flag ruleset is cached; 0 means 30s
+	Environment  string        // overrides the property environment in the flag document
 }
 
 // Error is returned for non-retryable (or exhausted) HTTP failures.
@@ -73,6 +75,8 @@ type Client struct {
 	jwt     string
 	jwtExp  time.Time
 	consent map[string]bool // nil = unset = denied
+	flags   *flagCache
+	exposed map[string]bool
 }
 
 func New(o Options) (*Client, error) {
