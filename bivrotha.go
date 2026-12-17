@@ -23,6 +23,9 @@ import (
 
 const DefaultPurpose = "analytics"
 
+// DefaultTokenURL is where the management app issues edge JWTs for ClientID/ClientSecret.
+const DefaultTokenURL = "https://app.bivrotha.com/api/oauth/token"
+
 type Props = map[string]any
 
 // Subject identifies who an event is about.
@@ -50,6 +53,7 @@ type Options struct {
 	ClientID     string
 	ClientSecret string
 	PropertyID   string // set: APIKey is a property secret, sent as X-Bivrotha-* headers
+	TokenURL     string // client-credentials endpoint; empty means DefaultTokenURL
 	MaxRetries   int    // 0 means 3; negative disables retries
 	HTTP         *http.Client
 	Sleep        func(time.Duration)
@@ -151,7 +155,11 @@ func (c *Client) token(ctx context.Context) (string, error) {
 		return c.jwt, nil
 	}
 	form := url.Values{"grant_type": {"client_credentials"}, "client_id": {c.o.ClientID}, "client_secret": {c.o.ClientSecret}}
-	req, err := http.NewRequestWithContext(ctx, "POST", c.o.BaseURL+"/v1/oauth/token", strings.NewReader(form.Encode()))
+	tokenURL := c.o.TokenURL
+	if tokenURL == "" {
+		tokenURL = DefaultTokenURL
+	}
+	req, err := http.NewRequestWithContext(ctx, "POST", tokenURL, strings.NewReader(form.Encode()))
 	if err != nil {
 		return "", err
 	}
