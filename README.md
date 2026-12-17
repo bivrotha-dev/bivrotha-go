@@ -27,14 +27,14 @@ n, err := c.Batch(ctx, []bivrotha.Event{{Name: "view"}, {Name: "ad_click", Purpo
 _, err = c.Identify(ctx, bivrotha.Subject{AccountID: "u_1"}, &bivrotha.Contact{Email: "a@b.com"}, nil, "")
 ```
 
-| Method | Route |
-|---|---|
-| `SetConsent(purposes...)` | – (unset = everything dropped) |
-| `Track(ctx, Event) (sent bool, err error)` | `POST /v1/events` |
-| `Batch(ctx, []Event) (int, error)` | `POST /v1/batch` |
-| `Identify(ctx, Subject, *Contact, Props, purpose) (bool, error)` | `POST /v1/identify` |
-| `Features(ctx, subject, patterns, purpose)` | `GET /v1/profiles/{subject}/features` |
-| `Recommend(ctx, RecommendRequest)` | `POST /v1/recommend` |
+| Method                                                           | Route                                 |
+| ---------------------------------------------------------------- | ------------------------------------- |
+| `SetConsent(purposes...)`                                        | – (unset = everything dropped)        |
+| `Track(ctx, Event) (sent bool, err error)`                       | `POST /v1/events`                     |
+| `Batch(ctx, []Event) (int, error)`                               | `POST /v1/batch`                      |
+| `Identify(ctx, Subject, *Contact, Props, purpose) (bool, error)` | `POST /v1/identify`                   |
+| `Features(ctx, subject, patterns, purpose)`                      | `GET /v1/profiles/{subject}/features` |
+| `Recommend(ctx, RecommendRequest)`                               | `POST /v1/recommend`                  |
 
 429 and 5xx are retried (`MaxRetries`, default 3) with the same idempotency key; other failures
 return `*bivrotha.Error` with `Status`, `Code`, `Message`, `Fields`, `RequestID`, `Docs` and
