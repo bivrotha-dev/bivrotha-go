@@ -396,7 +396,7 @@ func (c *Client) Identify(ctx context.Context, who Subject, contact *Contact, tr
 func (c *Client) Features(ctx context.Context, subject string, patterns []string, purpose string) (map[string]any, error) {
 	q := url.Values{"keys": {strings.Join(patterns, ",")}, "purpose": {purpose}}
 	var out map[string]any
-	err := c.send(ctx, "GET", "/v1/profiles/"+url.PathEscape(subject)+"/features?"+q.Encode(), nil, "", &out)
+	err := c.send(ctx, "GET", strings.Replace(RouteProfileFeatures, "{subject}", url.PathEscape(subject), 1)+"?"+q.Encode(), nil, "", &out)
 	return out, err
 }
 
@@ -429,7 +429,7 @@ func (c *Client) PreferenceHistory(
 	ctx context.Context, subject string, limit int,
 ) (map[string]any, error) {
 	var out map[string]any
-	path := "/v1/profiles/" + url.PathEscape(subject) + "/preferences/history?limit=" +
+	path := strings.Replace(RoutePreferenceHistory, "{subject}", url.PathEscape(subject), 1) + "?limit=" +
 		fmt.Sprint(limit)
 	err := c.send(ctx, "GET", path, nil, "", &out)
 	return out, err
@@ -456,7 +456,7 @@ func (c *Client) SetGroup(
 	ctx context.Context, groupID string, u GroupUpdate,
 ) (map[string]any, error) {
 	var out map[string]any
-	err := c.send(ctx, "PUT", "/v1/groups/"+url.PathEscape(groupID), u, "", &out)
+	err := c.send(ctx, "PUT", strings.Replace(RouteGroup, "{group}", url.PathEscape(groupID), 1), u, "", &out)
 	return out, err
 }
 
@@ -475,7 +475,7 @@ func (c *Client) GetGroup(
 	if limit > 0 {
 		q.Set("limit", strconv.Itoa(limit))
 	}
-	path := "/v1/groups/" + url.PathEscape(groupID)
+	path := strings.Replace(RouteGroup, "{group}", url.PathEscape(groupID), 1)
 	if len(q) > 0 {
 		path += "?" + q.Encode()
 	}
