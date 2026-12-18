@@ -6,6 +6,8 @@ package bivrotha
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 	"reflect"
 	"strings"
 	"time"
@@ -308,16 +310,53 @@ type FlagOptions struct {
 type flagCache struct {
 	flags map[string]Flag
 	env   string
+	etag  string
 	at    time.Time
 }
 
-// RefreshFlags fetches the property's flag document now.
+// RefreshFlags fetches the property's flag document now, conditional on the last ETag
+// (a 304 keeps the cached ruleset).
 func (c *Client) RefreshFlags(ctx context.Context) error {
+	c.mu.Lock()
+	prev := c.flags
+	c.mu.Unlock()
+	req, err := http.NewRequestWithContext(ctx, "GET", c.o.BaseURL+"/v1/flags", nil)
+	if err != nil {
+		return err
+	}
+	if err := c.authorize(ctx, req); err != nil {
+		return err
+	}
+	if prev != nil && prev.etag != "" {
+		req.Header.Set("if-none-match", prev.etag)
+	}
+	res, err := c.o.HTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	if res.StatusCode == http.StatusNotModified && prev != nil {
+		cp := *prev
+		cp.at = time.Now()
+		c.mu.Lock()
+		c.flags = &cp
+		c.mu.Unlock()
+		return nil
+	}
+	if res.StatusCode >= 300 {
+		return newError(res.StatusCode, string(raw))
+	}
+	return c.applyFlags(raw, res.Header.Get("etag"))
+}
+
+// applyFlags replaces the cached ruleset with a flag document (from GET or the stream).
+func (c *Client) applyFlags(raw []byte, etag string) error {
 	var doc struct {
 		Environment string `json:"environment"`
 		Flags       []Flag `json:"flags"`
 	}
-	if err := c.send(ctx, "GET", "/v1/flags", nil, "", &doc); err != nil {
+	if err := json.Unmarshal(raw, &doc); err != nil {
 		return err
 	}
 	m := make(map[string]Flag, len(doc.Flags))
@@ -325,7 +364,7 @@ func (c *Client) RefreshFlags(ctx context.Context) error {
 		m[f.Key] = f
 	}
 	c.mu.Lock()
-	c.flags = &flagCache{flags: m, env: doc.Environment, at: time.Now()}
+	c.flags = &flagCache{flags: m, env: doc.Environment, etag: etag, at: time.Now()}
 	c.mu.Unlock()
 	return nil
 }
@@ -335,11 +374,14 @@ func (c *Client) ruleset(ctx context.Context) (*flagCache, error) {
 	if ttl <= 0 {
 		ttl = 30 * time.Second
 	}
+	if c.o.FlagsMode != "poll" {
+		c.startFlagStream()
+	}
 	c.mu.Lock()
 	fc := c.flags
 	c.mu.Unlock()
-	// shortcut: lazy TTL re-read, no SSE stream; add /v1/flags/stream if seconds matter.
-	if fc == nil || time.Since(fc.at) >= ttl {
+	// While the stream is connected it pushes every change; the TTL re-read is the fallback.
+	if fc == nil || (!c.stream.live.Load() && time.Since(fc.at) >= ttl) {
 		if err := c.RefreshFlags(ctx); err != nil && fc == nil {
 			return nil, err
 		}
