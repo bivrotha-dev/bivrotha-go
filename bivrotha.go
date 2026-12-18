@@ -392,6 +392,29 @@ func (c *Client) Features(ctx context.Context, subject string, patterns []string
 	return out, err
 }
 
+// VisitorToken is a short-lived proof that a browser is one anonymous visitor (PRO-6).
+type VisitorToken struct {
+	Token     string    `json:"token"`
+	Header    string    `json:"header"` // send Token in this header: X-Bivrotha-Visitor
+	Subject   string    `json:"subject"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+// VisitorToken mints a token for the anonymous visitor this server just served, so their browser
+// can read and change only that visitor's profile, preferences, messages and features.
+// ttlSeconds 0 means the default (24h); otherwise 60 to 2592000. Needs the property secret.
+func (c *Client) VisitorToken(
+	ctx context.Context, subject string, ttlSeconds int,
+) (VisitorToken, error) {
+	body := map[string]any{"subject": subject}
+	if ttlSeconds > 0 {
+		body["ttlSeconds"] = ttlSeconds
+	}
+	var out VisitorToken
+	err := c.send(ctx, "POST", RouteVisitorTokens, body, "", &out)
+	return out, err
+}
+
 // RecommendRequest is the one recommend body (docs/recommendations.md).
 type RecommendRequest struct {
 	Subject      string         `json:"subject,omitempty"`

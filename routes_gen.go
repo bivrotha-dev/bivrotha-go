@@ -15,4 +15,5 @@ const (
 	RouteProfile            = "/v1/profiles/{subject}"
 	RouteProfileFeatures    = "/v1/profiles/{subject}/features"
 	RouteProfilePreferences = "/v1/profiles/{subject}/preferences"
+	RouteVisitorTokens      = "/v1/visitor-tokens"
 )
