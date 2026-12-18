@@ -62,6 +62,9 @@ type Options struct {
 	// seconds, started on the first flag call; stop it with Close) or "poll" (ETag re-read per TTL).
 	FlagsMode   string
 	Environment string // overrides the property environment in the flag document
+	// OfflineDir, when set, keeps sends that fail transiently in an outbox file there; they are
+	// replayed in order after the next successful send or by FlushOffline.
+	OfflineDir string
 }
 
 // FieldError names one invalid request field.
@@ -128,6 +131,7 @@ type Client struct {
 	flags   *flagCache
 	exposed map[string]bool
 	stream  flagStream
+	outbox  sync.Mutex
 }
 
 func New(o Options) (*Client, error) {
@@ -342,7 +346,7 @@ func (c *Client) Track(ctx context.Context, e Event) (sent bool, err error) {
 		return false, nil
 	}
 	id := uuid()
-	return true, c.send(ctx, "POST", "/v1/events", envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id, nil)
+	return true, c.deliver(ctx, "/v1/events", envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id)
 }
 
 // Batch sends only consented events and returns how many.
@@ -356,7 +360,7 @@ func (c *Client) Batch(ctx context.Context, events []Event) (int, error) {
 	if len(items) == 0 {
 		return 0, nil
 	}
-	return len(items), c.send(ctx, "POST", "/v1/batch", map[string]any{"events": items}, uuid(), nil)
+	return len(items), c.deliver(ctx, "/v1/batch", map[string]any{"events": items}, uuid())
 }
 
 // Identify sends the normalised raw contact over TLS; the edge tokenises it.
@@ -375,7 +379,7 @@ func (c *Client) Identify(ctx context.Context, who Subject, contact *Contact, tr
 		}
 	}
 	id := uuid()
-	return true, c.send(ctx, "POST", "/v1/identify", envelope(id, "identify", traits, who, purpose, ids), id, nil)
+	return true, c.deliver(ctx, "/v1/identify", envelope(id, "identify", traits, who, purpose, ids), id)
 }
 
 func (c *Client) Features(ctx context.Context, subject string, patterns []string, purpose string) (map[string]any, error) {

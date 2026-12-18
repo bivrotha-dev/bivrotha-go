@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"reflect"
 	"regexp"
+	"sync"
 	"testing"
 	"time"
 )
@@ -201,5 +202,45 @@ func TestTokenURL(t *testing.T) {
 	tok, err := c.token(context.Background())
 	if err != nil || tok != "jwt" || got != "/api/oauth/token" {
 		t.Fatalf("tok=%q path=%q err=%v", tok, got, err)
+	}
+}
+
+func TestRevokeAndOfflineOutbox(t *testing.T) {
+	var mu sync.Mutex
+	up := false
+	var paths []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if !up {
+			w.WriteHeader(503)
+			return
+		}
+		paths = append(paths, r.URL.Path)
+		_, _ = w.Write([]byte(`{"revoked":["collection_stopped"]}`))
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	c, _ := New(Options{BaseURL: srv.URL, APIKey: "k", OfflineDir: dir, MaxRetries: -1,
+		Sleep: func(time.Duration) {}})
+	c.SetConsent("analytics")
+	ctx := context.Background()
+	for _, n := range []string{"a", "b"} {
+		if _, err := c.Track(ctx, Event{Name: n}); err != nil {
+			t.Fatalf("outbox should absorb a transient failure: %v", err)
+		}
+	}
+	mu.Lock()
+	up = true
+	mu.Unlock()
+	if _, err := c.Track(ctx, Event{Name: "c"}); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := c.FlushOffline(ctx); n != 0 || len(paths) != 3 {
+		t.Fatalf("left %d, sent %v", n, paths)
+	}
+	out, err := c.Revoke(ctx, "u1", RevokeOptions{Purposes: []string{"analytics"}, Erase: true})
+	if err != nil || out["revoked"] == nil || paths[3] != "/v1/consent/revoke" {
+		t.Fatalf("%v %v %v", out, err, paths)
 	}
 }
