@@ -100,7 +100,7 @@ func (c *Client) streamFlags(ctx context.Context) {
 }
 
 func (c *Client) streamFlagsOnce(ctx context.Context, healthy *bool) error {
-	req, err := http.NewRequestWithContext(ctx, "GET", c.o.BaseURL+"/v1/flags/stream", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", c.o.BaseURL+RouteFlagsStream, nil)
 	if err != nil {
 		return err
 	}

@@ -346,7 +346,7 @@ func (c *Client) Track(ctx context.Context, e Event) (sent bool, err error) {
 		return false, nil
 	}
 	id := uuid()
-	return true, c.deliver(ctx, "/v1/events", envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id)
+	return true, c.deliver(ctx, RouteEvents, envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id)
 }
 
 // Batch sends only consented events and returns how many.
@@ -360,7 +360,7 @@ func (c *Client) Batch(ctx context.Context, events []Event) (int, error) {
 	if len(items) == 0 {
 		return 0, nil
 	}
-	return len(items), c.deliver(ctx, "/v1/batch", map[string]any{"events": items}, uuid())
+	return len(items), c.deliver(ctx, RouteBatch, map[string]any{"events": items}, uuid())
 }
 
 // Identify sends the normalised raw contact over TLS; the edge tokenises it.
@@ -379,7 +379,7 @@ func (c *Client) Identify(ctx context.Context, who Subject, contact *Contact, tr
 		}
 	}
 	id := uuid()
-	return true, c.deliver(ctx, "/v1/identify", envelope(id, "identify", traits, who, purpose, ids), id)
+	return true, c.deliver(ctx, RouteIdentify, envelope(id, "identify", traits, who, purpose, ids), id)
 }
 
 func (c *Client) Features(ctx context.Context, subject string, patterns []string, purpose string) (map[string]any, error) {
@@ -408,6 +408,6 @@ type RecommendRequest struct {
 
 func (c *Client) Recommend(ctx context.Context, r RecommendRequest) (map[string]any, error) {
 	var out map[string]any
-	err := c.send(ctx, "POST", "/v1/recommend", r, "", &out)
+	err := c.send(ctx, "POST", RouteRecommend, r, "", &out)
 	return out, err
 }

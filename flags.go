@@ -320,7 +320,7 @@ func (c *Client) RefreshFlags(ctx context.Context) error {
 	c.mu.Lock()
 	prev := c.flags
 	c.mu.Unlock()
-	req, err := http.NewRequestWithContext(ctx, "GET", c.o.BaseURL+"/v1/flags", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", c.o.BaseURL+RouteFlags, nil)
 	if err != nil {
 		return err
 	}

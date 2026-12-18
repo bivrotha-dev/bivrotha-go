@@ -34,7 +34,7 @@ func (c *Client) Revoke(ctx context.Context, subject string, o RevokeOptions) (m
 		body["erase"] = true
 	}
 	var out map[string]any
-	err := c.send(ctx, "POST", "/v1/consent/revoke", body, uuid(), &out)
+	err := c.send(ctx, "POST", RouteConsentRevoke, body, uuid(), &out)
 	return out, err
 }
 
