@@ -18,4 +18,9 @@ const (
 	RouteVisitorTokens        = "/v1/visitor-tokens"
 	RouteProfileChanges       = "/v1/profiles/changes"
 	RouteProfileChangesStream = "/v1/profiles/changes/stream"
+	RoutePreferenceHistory    = "/v1/profiles/{subject}/preferences/history"
+	RouteAlias                = "/v1/alias"
+	RouteEventFate            = "/v1/events/{id}"
+	RouteGroup                = "/v1/groups/{group}"
+	RouteMessages             = "/v1/profiles/{subject}/messages"
 )

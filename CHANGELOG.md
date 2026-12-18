@@ -6,6 +6,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `Profile` (include, keys, explain), `Alias` (merge result), `EventFate` and `RecentEvents`.
+- `Features` sends `keys=` (globs such as `interest.*` work); the edge still reads `names=`.
 - Flags stay current through `GET /v1/flags/stream` (default; `FlagsMode: "poll"` re-reads with the ETag, `Close()` stops the stream). `Revoke`, an offline outbox (`OfflineDir`, `FlushOffline`), `Version`.
 - `*Error` parses the API error shape: `Code`, `Message`, `Fields`, `RequestID`, `Docs`, `Retryable()`.
 - Flags ruleset v2 evaluated in-process: `Flag`, `FlagValue`, `FlagDecision`, `RefreshFlags`, `EvaluateFlag` (typed values, ordered rules, environments, schedules, sticky bucketing by account id, one `$exposure` per subject); `Options.FlagsTTL` and `Options.Environment`. Pinned to the engine by `sdk/flags-v2-vectors.json`.
