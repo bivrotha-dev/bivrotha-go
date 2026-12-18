@@ -138,7 +138,10 @@ type Client struct {
 	outbox  sync.Mutex
 }
 
+// New builds a client. Unset BaseURL, APIKey and PropertyID come from BIVROTHA_EDGE_URL,
+// BIVROTHA_API_KEY and BIVROTHA_PROPERTY_ID (NET_* still work), like the CLI and MCP server.
 func New(o Options) (*Client, error) {
+	o = withEnv(o)
 	if o.APIKey == "" && (o.ClientID == "" || o.ClientSecret == "") {
 		return nil, fmt.Errorf("bivrotha: APIKey or ClientID+ClientSecret required")
 	}
