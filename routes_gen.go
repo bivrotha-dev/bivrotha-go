@@ -23,4 +23,10 @@ const (
 	RouteEventFate            = "/v1/events/{id}"
 	RouteGroup                = "/v1/groups/{group}"
 	RouteMessages             = "/v1/profiles/{subject}/messages"
+	RouteTraits               = "/v1/traits"
+	RouteGroupEvent           = "/v1/group"
+	RouteProfileLookup        = "/v1/profiles/lookup"
+	RouteBulkImport           = "/v1/import"
+	RouteSegmentMembership    = "/v1/segments/{segment}/membership/{subject}"
+	RouteConsent              = "/v1/consent/{subject}"
 )
