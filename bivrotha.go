@@ -486,19 +486,21 @@ func (c *Client) GetGroup(
 
 // RecommendRequest is the one recommend body (docs/recommendations.md).
 type RecommendRequest struct {
-	Subject      string         `json:"subject,omitempty"`
-	Slot         string         `json:"slot,omitempty"`
-	Catalog      string         `json:"catalog,omitempty"`
-	Strategy     string         `json:"strategy,omitempty"`
-	ItemID       string         `json:"itemId,omitempty"`
-	SegmentID    string         `json:"segmentId,omitempty"`
-	CandidateIDs []string       `json:"candidateIds,omitempty"`
-	SeenIDs      []string       `json:"seenIds,omitempty"`
-	Filters      map[string]any `json:"filters,omitempty"`
-	Rules        map[string]any `json:"rules,omitempty"`
-	Fields       []string       `json:"fields,omitempty"`
-	Limit        int            `json:"limit,omitempty"`
-	Purpose      string         `json:"purpose,omitempty"`
+	Subject      string   `json:"subject,omitempty"`
+	Slot         string   `json:"slot,omitempty"`
+	Catalog      string   `json:"catalog,omitempty"`
+	Strategy     string   `json:"strategy,omitempty"`
+	ItemID       string   `json:"itemId,omitempty"`
+	SegmentID    string   `json:"segmentId,omitempty"`
+	CandidateIDs []string `json:"candidateIds,omitempty"`
+	// Candidates: re-rank with attributes, e.g. {"id":"x","brand":"Nike","size":"10.5","price":74}.
+	Candidates []map[string]any `json:"candidates,omitempty"`
+	SeenIDs    []string         `json:"seenIds,omitempty"`
+	Filters    map[string]any   `json:"filters,omitempty"`
+	Rules      map[string]any   `json:"rules,omitempty"`
+	Fields     []string         `json:"fields,omitempty"`
+	Limit      int              `json:"limit,omitempty"`
+	Purpose    string           `json:"purpose,omitempty"`
 }
 
 func (c *Client) Recommend(ctx context.Context, r RecommendRequest) (map[string]any, error) {
