@@ -25,7 +25,7 @@ import (
 const DefaultPurpose = "analytics"
 
 // Version is this SDK's release; the v<Version> tag publishes it (CI checks they match).
-const Version = "0.1.0"
+const Version = "0.3.0"
 
 // DefaultTokenURL is where the management app issues edge JWTs for ClientID/ClientSecret.
 const DefaultTokenURL = "https://app.bivrotha.com/api/oauth/token"
