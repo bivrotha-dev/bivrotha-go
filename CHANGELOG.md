@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- Flags stay current through `GET /v1/flags/stream` (default; `FlagsMode: "poll"` re-reads with the ETag, `Close()` stops the stream). `Revoke`, an offline outbox (`OfflineDir`, `FlushOffline`), `Version`.
 - `*Error` parses the API error shape: `Code`, `Message`, `Fields`, `RequestID`, `Docs`, `Retryable()`.
 - Flags ruleset v2 evaluated in-process: `Flag`, `FlagValue`, `FlagDecision`, `RefreshFlags`, `EvaluateFlag` (typed values, ordered rules, environments, schedules, sticky bucketing by account id, one `$exposure` per subject); `Options.FlagsTTL` and `Options.Environment`. Pinned to the engine by `sdk/flags-v2-vectors.json`.
 - README documents every method, its edge route, retries and errors; links to the SDK support matrix and stability promise.
