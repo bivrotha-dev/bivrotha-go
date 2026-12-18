@@ -1,0 +1,128 @@
+package bivrotha
+
+import (
+	"context"
+	"errors"
+	"net/url"
+	"strings"
+)
+
+// Management-API calls (EV-10, REC-3). They go to the host the token URL points at, like the py SDK.
+
+func (c *Client) mgmt(path string, q url.Values) string {
+	tu := c.o.TokenURL
+	if tu == "" {
+		tu = DefaultTokenURL
+	}
+	base := strings.TrimRight(strings.SplitN(tu, "/api/oauth/token", 2)[0], "/")
+	u := base + "/api/v1" + path
+	for k, v := range q {
+		if len(v) == 0 || v[0] == "" {
+			q.Del(k)
+		}
+	}
+	if len(q) > 0 {
+		u += "?" + q.Encode()
+	}
+	return u
+}
+
+// DeleteEventsOptions selects events to delete: a subject, an event id or a time range.
+type DeleteEventsOptions struct {
+	Subject, EventID, From, To, EventName string
+	DryRun                                bool
+}
+
+// DeleteEvents calls DELETE /events; DryRun counts without deleting.
+func (c *Client) DeleteEvents(ctx context.Context, o DeleteEventsOptions) (map[string]any, error) {
+	if o.Subject == "" && o.EventID == "" && o.From == "" && o.To == "" {
+		return nil, errors.New("bivrotha: subject, event id or a time range required")
+	}
+	q := url.Values{"subject": {o.Subject}, "eventId": {o.EventID}, "from": {o.From}, "to": {o.To},
+		"eventName": {o.EventName}, "propertyId": {c.o.PropertyID}}
+	if o.DryRun {
+		q.Set("dryRun", "true")
+	}
+	var out map[string]any
+	return out, c.send(ctx, "DELETE", c.mgmt("/events", q), nil, uuid(), &out)
+}
+
+// Refund calls POST /events/refunds. An empty amount refunds the whole purchase; amount is a decimal string.
+func (c *Client) Refund(ctx context.Context, eventID, reason, amount, currency string) (map[string]any, error) {
+	body := map[string]string{"eventId": eventID, "reason": reason}
+	if amount != "" {
+		body["amount"] = amount
+	}
+	if currency != "" {
+		body["currency"] = currency
+	}
+	var out map[string]any
+	return out, c.send(ctx, "POST", c.mgmt("/events/refunds", nil), body, uuid(), &out)
+}
+
+// Refunds calls GET /events/refunds, optionally for one purchase.
+func (c *Client) Refunds(ctx context.Context, eventID string) (map[string]any, error) {
+	var out map[string]any
+	return out, c.send(ctx, "GET", c.mgmt("/events/refunds", url.Values{"eventId": {eventID}}), nil, "", &out)
+}
+
+// CatalogUpsert calls PUT /catalogs/items in chunks of 1000. mode "replace" over more than one chunk
+// uses a replace session: nothing is deleted until commit, and a failed chunk aborts it.
+func (c *Client) CatalogUpsert(ctx context.Context, catalog, mode string, items []map[string]any) (map[string]any, error) {
+	if catalog == "" {
+		catalog = "default"
+	}
+	if mode == "" {
+		mode = "upsert"
+	}
+	res := map[string]any{"upserted": 0}
+	if len(items) == 0 {
+		return res, nil
+	}
+	u := c.mgmt("/catalogs/items", nil)
+	rid := ""
+	if mode == "replace" && len(items) > 1000 {
+		var r struct {
+			ReplaceID string `json:"replaceId"`
+		}
+		if err := c.send(ctx, "POST", u+"/replace", map[string]string{"catalog": catalog}, uuid(), &r); err != nil {
+			return nil, err
+		}
+		rid = r.ReplaceID
+	}
+	abort := func(err error) (map[string]any, error) {
+		if rid != "" {
+			_ = c.send(ctx, "DELETE", u+"/replace?replaceId="+url.QueryEscape(rid), nil, "", nil)
+		}
+		return nil, err
+	}
+	upserted := 0
+	for i := 0; i < len(items); i += 1000 {
+		body := map[string]any{"catalog": catalog, "mode": mode, "items": items[i:min(i+1000, len(items))]}
+		if rid != "" {
+			body["replaceId"] = rid
+		}
+		var r struct {
+			Upserted int  `json:"upserted"`
+			Deleted  *int `json:"deleted"`
+		}
+		if err := c.send(ctx, "PUT", u, body, uuid(), &r); err != nil {
+			return abort(err)
+		}
+		upserted += r.Upserted
+		if r.Deleted != nil {
+			res["deleted"] = *r.Deleted
+		}
+	}
+	if rid != "" {
+		var r struct {
+			Deleted int `json:"deleted"`
+		}
+		if err := c.send(ctx, "POST", u+"/replace/commit", map[string]string{"catalog": catalog, "replaceId": rid}, uuid(), &r); err != nil {
+			return abort(err)
+		}
+		res["deleted"] = r.Deleted
+	}
+	res["upserted"] = upserted
+	return res, nil
+}
