@@ -35,6 +35,8 @@ _, err = c.Identify(ctx, bivrotha.Subject{AccountID: "u_1"}, &bivrotha.Contact{E
 | `Identify(ctx, Subject, *Contact, Props, purpose) (bool, error)` | `POST /v1/identify`                   |
 | `Features(ctx, subject, patterns, purpose)`                      | `GET /v1/profiles/{subject}/features` |
 | `Recommend(ctx, RecommendRequest)`                               | `POST /v1/recommend`                  |
+| `Revoke(ctx, subject, RevokeOptions)`                            | `POST /v1/consent/revoke`             |
+| `FlushOffline(ctx)` (with `OfflineDir`)                          | replays the outbox                    |
 
 429 and 5xx are retried (`MaxRetries`, default 3) with the same idempotency key; other failures
 return `*bivrotha.Error` with `Status`, `Code`, `Message`, `Fields`, `RequestID`, `Docs` and
@@ -61,4 +63,5 @@ d := c.FlagDecision(ctx, "checkout", "acct_1", bivrotha.FlagOptions{}) // Varian
 
 - Feature support across every SDK: [SDK support matrix](SUPPORT-MATRIX.md). Every mobile SDK passes the same conformance tests (`mobile-conformance.json`: consent gating, batching, retries, UUIDv7 ids, purposes); every server SDK passes `conformance.json`.
 - Versioning: semver. Before 1.0 a minor release may change the API and says so in `CHANGELOG.md`; see the [stability promise](STABILITY.md).
+- Flags stay current through `GET /v1/flags/stream` (server-sent events) started on the first flag call; `FlagsMode: "poll"` uses ETag re-reads every `FlagsTTL` instead. `Close()` stops the stream.
 - This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues here; changes land upstream and sync automatically.

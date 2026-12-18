@@ -9,8 +9,10 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 type flagVectors struct {
@@ -86,7 +88,7 @@ func TestClientFlagStickyTypedAndOneExposure(t *testing.T) {
 		_, _ = w.Write([]byte("{}"))
 	}))
 	defer srv.Close()
-	c, _ := New(Options{BaseURL: srv.URL, APIKey: "s", PropertyID: "p"})
+	c, _ := New(Options{BaseURL: srv.URL, APIKey: "s", PropertyID: "p", FlagsMode: "poll"})
 	ctx := context.Background()
 	if got := c.Flag(ctx, "checkout", "acct-42", FlagOptions{}); got != "control" || gets != 0 {
 		t.Fatalf("without consent: %q after %d fetches", got, gets)
@@ -108,5 +110,75 @@ func TestClientFlagStickyTypedAndOneExposure(t *testing.T) {
 	}
 	if got := c.Flag(ctx, "missing", "u1", FlagOptions{Fallback: "fb"}); got != "fb" {
 		t.Fatal(got)
+	}
+}
+
+func TestReadSSESplitsCommentsAndCRLF(t *testing.T) {
+	in := "retry: 5000\n\n: ping\n\nevent: flags\r\nid: \"e2\"\r\ndata: {\"a\":\ndata: 1}\r\n\r\n"
+	var got []sseEvent
+	if err := readSSE(strings.NewReader(in), func(e sseEvent) { got = append(got, e) }); err != nil {
+		t.Fatal(err)
+	}
+	want := []sseEvent{{Event: "flags", ID: `"e2"`, Data: "{\"a\":\n1}"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%+v", got)
+	}
+}
+
+func TestFlagsStreamPushesChangesAndETag(t *testing.T) {
+	push := make(chan string, 1)
+	var mu sync.Mutex
+	var inm string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v1/flags":
+			mu.Lock()
+			inm = r.Header.Get("if-none-match")
+			mu.Unlock()
+			if inm == `"e1"` {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+			w.Header().Set("etag", `"e1"`)
+			_, _ = w.Write([]byte(`{"flags":[{"key":"k","enabled":true,"default_variant":"a",` +
+				`"variants":[{"key":"a","weight":100}]}]}`))
+		case "/v1/flags/stream":
+			w.Header().Set("content-type", "text/event-stream")
+			w.(http.Flusher).Flush()
+			select {
+			case d := <-push:
+				fmt.Fprintf(w, "event: flags\nid: \"e2\"\ndata: %s\n\n", d)
+				w.(http.Flusher).Flush()
+				<-r.Context().Done()
+			case <-r.Context().Done():
+			}
+		default:
+			_, _ = w.Write([]byte("{}"))
+		}
+	}))
+	defer srv.Close()
+	c, _ := New(Options{BaseURL: srv.URL, APIKey: "s", PropertyID: "p"})
+	defer c.Close()
+	c.SetConsent("personalization")
+	ctx := context.Background()
+	if got := c.Flag(ctx, "k", "u", FlagOptions{}); got != "a" {
+		t.Fatal(got)
+	}
+	if err := c.RefreshFlags(ctx); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	if inm != `"e1"` {
+		t.Fatalf("refresh did not send If-None-Match: %q", inm)
+	}
+	mu.Unlock()
+	push <- `{"flags":[{"key":"k","enabled":true,"default_variant":"b",` +
+		`"variants":[{"key":"b","weight":100}]}]}`
+	deadline := time.Now().Add(5 * time.Second)
+	for c.Flag(ctx, "k", "u", FlagOptions{}) != "b" {
+		if time.Now().After(deadline) {
+			t.Fatal("stream change not applied")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }

@@ -23,6 +23,9 @@ import (
 
 const DefaultPurpose = "analytics"
 
+// Version is this SDK's release; the v<Version> tag publishes it (CI checks they match).
+const Version = "0.1.0"
+
 // DefaultTokenURL is where the management app issues edge JWTs for ClientID/ClientSecret.
 const DefaultTokenURL = "https://app.bivrotha.com/api/oauth/token"
 
@@ -57,8 +60,14 @@ type Options struct {
 	MaxRetries   int    // 0 means 3; negative disables retries
 	HTTP         *http.Client
 	Sleep        func(time.Duration)
-	FlagsTTL     time.Duration // how long the flag ruleset is cached; 0 means 30s
-	Environment  string        // overrides the property environment in the flag document
+	FlagsTTL     time.Duration // poll mode: how long the flag ruleset is cached; 0 means 30s
+	// FlagsMode is "stream" (default: GET /v1/flags/stream keeps the ruleset current within
+	// seconds, started on the first flag call; stop it with Close) or "poll" (ETag re-read per TTL).
+	FlagsMode   string
+	Environment string // overrides the property environment in the flag document
+	// OfflineDir, when set, keeps sends that fail transiently in an outbox file there; they are
+	// replayed in order after the next successful send or by FlushOffline.
+	OfflineDir string
 }
 
 // FieldError names one invalid request field.
@@ -124,6 +133,8 @@ type Client struct {
 	consent map[string]bool // nil = unset = denied
 	flags   *flagCache
 	exposed map[string]bool
+	stream  flagStream
+	outbox  sync.Mutex
 }
 
 func New(o Options) (*Client, error) {
@@ -262,14 +273,22 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 	}
 }
 
-func (c *Client) once(ctx context.Context, method, path string, payload []byte, idem string) (int, []byte, error) {
-	var tok string
-	if c.o.PropertyID == "" {
-		var err error
-		if tok, err = c.token(ctx); err != nil {
-			return 0, nil, err
-		}
+// authorize sets the property-secret headers or the bearer token on req.
+func (c *Client) authorize(ctx context.Context, req *http.Request) error {
+	if c.o.PropertyID != "" {
+		req.Header.Set("x-bivrotha-property", c.o.PropertyID)
+		req.Header.Set("x-bivrotha-secret", c.o.APIKey)
+		return nil
 	}
+	tok, err := c.token(ctx)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("authorization", "Bearer "+tok)
+	return nil
+}
+
+func (c *Client) once(ctx context.Context, method, path string, payload []byte, idem string) (int, []byte, error) {
 	var rd io.Reader
 	if payload != nil {
 		rd = bytes.NewReader(payload)
@@ -278,11 +297,8 @@ func (c *Client) once(ctx context.Context, method, path string, payload []byte, 
 	if err != nil {
 		return 0, nil, err
 	}
-	if c.o.PropertyID != "" {
-		req.Header.Set("x-bivrotha-property", c.o.PropertyID)
-		req.Header.Set("x-bivrotha-secret", c.o.APIKey)
-	} else {
-		req.Header.Set("authorization", "Bearer "+tok)
+	if err := c.authorize(ctx, req); err != nil {
+		return 0, nil, err
 	}
 	if payload != nil {
 		req.Header.Set("content-type", "application/json")
@@ -322,7 +338,7 @@ func envelope(id, name string, props Props, who Subject, purpose string, ids []W
 		Subject:    &WireSubject{PropertyIdScoped: scoped, AccountId: who.AccountID, Identifiers: ids},
 		Purposes:   []string{purpose},
 		Attributes: props,
-		Provenance: &WireProvenance{Sdk: "bivrotha-go", SdkVersion: "0.1.0"},
+		Provenance: &WireProvenance{Sdk: "bivrotha-go", SdkVersion: Version},
 	}
 }
 
@@ -333,7 +349,7 @@ func (c *Client) Track(ctx context.Context, e Event) (sent bool, err error) {
 		return false, nil
 	}
 	id := uuid()
-	return true, c.send(ctx, "POST", "/v1/events", envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id, nil)
+	return true, c.deliver(ctx, RouteEvents, envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id)
 }
 
 // Batch sends only consented events and returns how many.
@@ -347,7 +363,7 @@ func (c *Client) Batch(ctx context.Context, events []Event) (int, error) {
 	if len(items) == 0 {
 		return 0, nil
 	}
-	return len(items), c.send(ctx, "POST", "/v1/batch", map[string]any{"events": items}, uuid(), nil)
+	return len(items), c.deliver(ctx, RouteBatch, map[string]any{"events": items}, uuid())
 }
 
 // Identify sends the normalised raw contact over TLS; the edge tokenises it.
@@ -366,7 +382,7 @@ func (c *Client) Identify(ctx context.Context, who Subject, contact *Contact, tr
 		}
 	}
 	id := uuid()
-	return true, c.send(ctx, "POST", "/v1/identify", envelope(id, "identify", traits, who, purpose, ids), id, nil)
+	return true, c.deliver(ctx, RouteIdentify, envelope(id, "identify", traits, who, purpose, ids), id)
 }
 
 func (c *Client) Features(ctx context.Context, subject string, patterns []string, purpose string) (map[string]any, error) {
@@ -395,6 +411,6 @@ type RecommendRequest struct {
 
 func (c *Client) Recommend(ctx context.Context, r RecommendRequest) (map[string]any, error) {
 	var out map[string]any
-	err := c.send(ctx, "POST", "/v1/recommend", r, "", &out)
+	err := c.send(ctx, "POST", RouteRecommend, r, "", &out)
 	return out, err
 }
