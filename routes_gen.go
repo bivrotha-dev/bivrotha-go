@@ -4,15 +4,17 @@ package bivrotha
 
 // Edge routes ({subject} is filled in by the caller, URL-encoded).
 const (
-	RouteEvents             = "/v1/events"
-	RouteBatch              = "/v1/batch"
-	RouteIdentify           = "/v1/identify"
-	RouteConsentRevoke      = "/v1/consent/revoke"
-	RouteFlags              = "/v1/flags"
-	RouteFlagsStream        = "/v1/flags/stream"
-	RouteRecommend          = "/v1/recommend"
-	RouteSdkConfig          = "/v1/sdk-config"
-	RouteProfile            = "/v1/profiles/{subject}"
-	RouteProfileFeatures    = "/v1/profiles/{subject}/features"
-	RouteProfilePreferences = "/v1/profiles/{subject}/preferences"
+	RouteEvents               = "/v1/events"
+	RouteBatch                = "/v1/batch"
+	RouteIdentify             = "/v1/identify"
+	RouteConsentRevoke        = "/v1/consent/revoke"
+	RouteFlags                = "/v1/flags"
+	RouteFlagsStream          = "/v1/flags/stream"
+	RouteRecommend            = "/v1/recommend"
+	RouteSdkConfig            = "/v1/sdk-config"
+	RouteProfile              = "/v1/profiles/{subject}"
+	RouteProfileFeatures      = "/v1/profiles/{subject}/features"
+	RouteProfilePreferences   = "/v1/profiles/{subject}/preferences"
+	RouteProfileChanges       = "/v1/profiles/changes"
+	RouteProfileChangesStream = "/v1/profiles/changes/stream"
 )
