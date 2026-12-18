@@ -387,7 +387,7 @@ func (c *Client) Identify(ctx context.Context, who Subject, contact *Contact, tr
 }
 
 func (c *Client) Features(ctx context.Context, subject string, patterns []string, purpose string) (map[string]any, error) {
-	q := url.Values{"names": {strings.Join(patterns, ",")}, "purpose": {purpose}}
+	q := url.Values{"keys": {strings.Join(patterns, ",")}, "purpose": {purpose}}
 	var out map[string]any
 	err := c.send(ctx, "GET", "/v1/profiles/"+url.PathEscape(subject)+"/features?"+q.Encode(), nil, "", &out)
 	return out, err
