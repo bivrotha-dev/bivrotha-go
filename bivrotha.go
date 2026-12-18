@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -389,6 +390,55 @@ func (c *Client) Features(ctx context.Context, subject string, patterns []string
 	q := url.Values{"names": {strings.Join(patterns, ",")}, "purpose": {purpose}}
 	var out map[string]any
 	err := c.send(ctx, "GET", "/v1/profiles/"+url.PathEscape(subject)+"/features?"+q.Encode(), nil, "", &out)
+	return out, err
+}
+
+// GroupMember is one member of an account or group profile.
+type GroupMember struct {
+	Subject string `json:"subject"`
+	Role    string `json:"role,omitempty"`
+}
+
+// GroupUpdate is the body of SetGroup: traits merge, Members replaces the list,
+// AddMembers / RemoveMembers change it.
+type GroupUpdate struct {
+	Kind          string         `json:"kind,omitempty"`
+	Traits        map[string]any `json:"traits,omitempty"`
+	Members       []GroupMember  `json:"members,omitempty"`
+	AddMembers    []GroupMember  `json:"addMembers,omitempty"`
+	RemoveMembers []GroupMember  `json:"removeMembers,omitempty"`
+}
+
+// SetGroup creates or updates an account or group profile (PRO-12).
+func (c *Client) SetGroup(
+	ctx context.Context, groupID string, u GroupUpdate,
+) (map[string]any, error) {
+	var out map[string]any
+	err := c.send(ctx, "PUT", "/v1/groups/"+url.PathEscape(groupID), u, "", &out)
+	return out, err
+}
+
+// GetGroup returns the group rolled up from its members' consent-gated documents.
+// purpose defaults to analytics on the server; after and limit page the members.
+func (c *Client) GetGroup(
+	ctx context.Context, groupID, purpose, after string, limit int,
+) (map[string]any, error) {
+	q := url.Values{}
+	if purpose != "" {
+		q.Set("purpose", purpose)
+	}
+	if after != "" {
+		q.Set("after", after)
+	}
+	if limit > 0 {
+		q.Set("limit", strconv.Itoa(limit))
+	}
+	path := "/v1/groups/" + url.PathEscape(groupID)
+	if len(q) > 0 {
+		path += "?" + q.Encode()
+	}
+	var out map[string]any
+	err := c.send(ctx, "GET", path, nil, "", &out)
 	return out, err
 }
 
