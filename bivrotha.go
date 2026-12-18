@@ -415,6 +415,18 @@ func (c *Client) VisitorToken(
 	return out, err
 }
 
+// PreferenceHistory lists who or what set each preference value (stated, inferred or network),
+// newest first, at most limit entries.
+func (c *Client) PreferenceHistory(
+	ctx context.Context, subject string, limit int,
+) (map[string]any, error) {
+	var out map[string]any
+	path := "/v1/profiles/" + url.PathEscape(subject) + "/preferences/history?limit=" +
+		fmt.Sprint(limit)
+	err := c.send(ctx, "GET", path, nil, "", &out)
+	return out, err
+}
+
 // RecommendRequest is the one recommend body (docs/recommendations.md).
 type RecommendRequest struct {
 	Subject      string         `json:"subject,omitempty"`
