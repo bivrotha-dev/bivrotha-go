@@ -12,7 +12,7 @@ type LookalikeOptions struct {
 	Consent  map[string]any    `json:"consent,omitempty"`
 	Scope    string            `json:"scope,omitempty"` // site, network or auto
 	Outcomes []string          `json:"outcomes,omitempty"`
-	Explain  bool              `json:"explain,omitempty"`
+	Explain  *bool             `json:"explain,omitempty"` // nil = server default; set to send false explicitly
 }
 
 // LookalikeScoreOptions name who is scored: a known subject or a context.
