@@ -11,6 +11,8 @@ const (
 	RouteFlags                = "/v1/flags"
 	RouteFlagsStream          = "/v1/flags/stream"
 	RouteRecommend            = "/v1/recommend"
+	RouteLookalike            = "/v1/lookalike"
+	RouteLookalikeScore       = "/v1/lookalike/score"
 	RouteSdkConfig            = "/v1/sdk-config"
 	RouteProfile              = "/v1/profiles/{subject}"
 	RouteProfileFeatures      = "/v1/profiles/{subject}/features"
