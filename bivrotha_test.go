@@ -72,14 +72,15 @@ func subset(want, got any) bool {
 }
 
 func TestConformance(t *testing.T) {
-	raw, err := os.ReadFile("../py/conformance.json")
+	raw, err := os.ReadFile("../conformance.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var f struct{ Cases []tcase }
-	if err := json.Unmarshal(raw, &f); err != nil {
+	var whole struct{ Server struct{ Cases []tcase } }
+	if err := json.Unmarshal(raw, &whole); err != nil {
 		t.Fatal(err)
 	}
+	f := whole.Server
 	edgeURL, propID, propSecret := os.Getenv("BV_EDGE_URL"), os.Getenv("BV_PROPERTY_ID"), os.Getenv("BV_PROPERTY_SECRET")
 	live := edgeURL != "" && propID != "" && propSecret != ""
 	for _, c := range f.Cases {
