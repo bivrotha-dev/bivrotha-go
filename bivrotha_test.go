@@ -73,7 +73,7 @@ func subset(want, got any) bool {
 }
 
 func TestConformance(t *testing.T) {
-	raw, err := os.ReadFile("../conformance.json")
+	raw, err := os.ReadFile("testdata/conformance.json")
 	if err != nil {
 		t.Fatal(err)
 	}
