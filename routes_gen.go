@@ -31,8 +31,12 @@ const (
 	RouteBulkImport           = "/v1/import"
 	RouteSegmentMembership    = "/v1/segments/{segment}/membership/{subject}"
 	RouteConsent              = "/v1/consent/{subject}"
+	RouteVisitorTokensRevoke  = "/v1/visitor-tokens/revoke"
 	RouteStatus               = "/v1/status"
 	RouteEventFates           = "/v1/events/fates"
+	RouteRules                = "/v1/rules"
+	RouteAliasBatch           = "/v1/alias/batch"
+	RouteWhoami               = "/v1/whoami"
 	RouteProfileContacts      = "/v1/profiles/{subject}/contacts"
 	RouteProfileContact       = "/v1/profiles/{subject}/contacts/{id}"
 )
