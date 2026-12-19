@@ -207,6 +207,28 @@ func TestTokenURL(t *testing.T) {
 	}
 }
 
+// DX-85: APIVersion is sent as the API-Version header on every call, and not at all when unset.
+func TestAPIVersionHeader(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Header.Get("API-Version"))
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer srv.Close()
+	for _, pin := range []string{"2026-12-19", ""} {
+		c, err := New(Options{BaseURL: srv.URL, APIKey: "bvk_k", PropertyID: "p", APIVersion: pin})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := c.once(context.Background(), "GET", "/v1/status", nil, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(got) != 2 || got[0] != "2026-12-19" || got[1] != "" {
+		t.Fatalf("got %q", got)
+	}
+}
+
 func TestMgmtOrg(t *testing.T) {
 	c, _ := New(Options{APIKey: "k", TokenURL: "https://m.invalid/api/oauth/token", Org: "o 1"})
 	if u := c.mgmt("/catalogs/items/replace", url.Values{"replaceId": {"r"}}); u != "https://m.invalid/api/v1/catalogs/items/replace?orgId=o+1&replaceId=r" {
