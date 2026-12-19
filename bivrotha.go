@@ -104,8 +104,8 @@ type Error struct {
 	Fields    []FieldError
 	RequestID string
 	Docs      string
-	// RetryAfter is the seconds to wait before trying again (the body's retryAfter, else the
-	// Retry-After header); 0 when neither says.
+	// RetryAfter is the seconds to wait before trying again (the Retry-After header, else the
+	// body's retryAfter); 0 when neither says.
 	RetryAfter int
 	// retryable is the body's own answer; nil for an older server, then the status decides.
 	retryable *bool
@@ -167,7 +167,11 @@ func (e *Error) Is(target error) bool {
 }
 
 // Retryable is the body's retryable when the server sent it, else true for 408, 429 and 5xx.
+// Never 429 erase_rate_limited: the hourly erase limit does not clear by retrying; wait RetryAfter seconds.
 func (e *Error) Retryable() bool {
+	if e.Code == "erase_rate_limited" {
+		return false
+	}
 	if e.retryable != nil {
 		return *e.retryable
 	}
@@ -312,7 +316,7 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 	}
 	for attempt := 0; ; attempt++ {
 		last := attempt >= c.o.MaxRetries
-		status, raw, err := c.once(ctx, method, path, payload, idem)
+		status, raw, hdr, err := c.once(ctx, method, path, payload, idem)
 		if err == nil && status < 300 {
 			if out != nil && len(raw) > 0 && status != 204 {
 				return json.Unmarshal(raw, out)
@@ -322,6 +326,10 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 		var wait time.Duration
 		if err == nil {
 			e := newError(status, string(raw))
+			// the Retry-After header beats the body's retryAfter
+			if n, _ := strconv.Atoi(hdr.Get("Retry-After")); n > 0 {
+				e.RetryAfter = n
+			}
 			if !e.Retryable() || last {
 				return e
 			}
@@ -353,7 +361,7 @@ func (c *Client) authorize(ctx context.Context, req *http.Request) error {
 	return nil
 }
 
-func (c *Client) once(ctx context.Context, method, path string, payload []byte, idem string) (int, []byte, error) {
+func (c *Client) once(ctx context.Context, method, path string, payload []byte, idem string) (int, []byte, http.Header, error) {
 	var rd io.Reader
 	if payload != nil {
 		rd = bytes.NewReader(payload)
@@ -364,10 +372,10 @@ func (c *Client) once(ctx context.Context, method, path string, payload []byte, 
 	}
 	req, err := http.NewRequestWithContext(ctx, method, u, rd)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if err := c.authorize(ctx, req); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if payload != nil {
 		req.Header.Set("content-type", "application/json")
@@ -375,16 +383,23 @@ func (c *Client) once(ctx context.Context, method, path string, payload []byte, 
 	if idem != "" {
 		req.Header.Set("idempotency-key", idem)
 	}
-	res, err := c.o.HTTP.Do(req)
+	hc := c.o.HTTP
+	if d, ok := ctx.Value(waitExtraKey{}).(time.Duration); ok && hc.Timeout > 0 {
+		cp := *hc
+		cp.Timeout += d
+		hc = &cp
+	}
+	res, err := hc.Do(req)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	defer res.Body.Close()
 	raw, err := io.ReadAll(res.Body)
-	return res.StatusCode, raw, err
+	return res.StatusCode, raw, res.Header, err
 }
 
-// envelope builds the proto-JSON event.v1.Envelope. The scoped id falls back to account/anonymous id, then the event id.
+// envelope builds the proto-JSON event.v1.Envelope. The scoped id is the anonymous id only: with an
+// account id alone the edge stores the event under the account, and an event id never stands in for a subject.
 func envelope(id, name string, props Props, who Subject, purpose string, ids []WireIdentifier) WireEnvelope {
 	if purpose == "" {
 		purpose = DefaultPurpose
@@ -395,16 +410,9 @@ func envelope(id, name string, props Props, who Subject, purpose string, ids []W
 	if props == nil {
 		props = Props{}
 	}
-	scoped := who.AccountID
-	if who.AnonymousID != "" {
-		scoped = who.AnonymousID
-	}
-	if scoped == "" {
-		scoped = id
-	}
 	return WireEnvelope{
 		EventId: id, EventName: name, SchemaVersion: 1, OccurredAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
-		Subject:    &WireSubject{PropertyIdScoped: scoped, AccountId: who.AccountID, Identifiers: ids},
+		Subject:    &WireSubject{PropertyIdScoped: who.AnonymousID, AccountId: who.AccountID, Identifiers: ids},
 		Purposes:   []string{purpose},
 		Attributes: props,
 		Provenance: &WireProvenance{Sdk: "bivrotha-go", SdkVersion: Version},
@@ -412,27 +420,96 @@ func envelope(id, name string, props Props, who Subject, purpose string, ids []W
 }
 
 // Track returns sent=false (nothing on the wire) when the purpose is not consented.
-// The idempotency key is generated once and reused across retries.
-func (c *Client) Track(ctx context.Context, e Event) (sent bool, err error) {
-	if !c.allowed(e.Purpose) {
-		return false, nil
-	}
-	id := uuid()
-	return true, c.deliver(ctx, RouteEvents, envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id)
+// The idempotency key is generated once and reused across retries. Options: WithTraceparent,
+// WaitProcessed (see TrackWait for the fate).
+func (c *Client) Track(ctx context.Context, e Event, opts ...SendOption) (sent bool, err error) {
+	_, sent, err = c.track(ctx, e, buildOpts(opts))
+	return sent, err
 }
 
-// Batch sends only consented events and returns how many.
-func (c *Client) Batch(ctx context.Context, events []Event) (int, error) {
-	items := []WireEnvelope{}
+// TrackWait sends the event now and waits until the engine has processed it (EV-19), for the
+// WaitProcessed timeout (edge default 2s when none is given). It returns the event's fate and the
+// receipts; Reached is false when the time ran out (Fate.Status is then "queued"). nil, nil when the
+// purpose is not consented.
+func (c *Client) TrackWait(ctx context.Context, e Event, opts ...SendOption) (*WaitedWrite, error) {
+	o := buildOpts(opts)
+	o.wait = true
+	w, sent, err := c.track(ctx, e, o)
+	if !sent {
+		return nil, err
+	}
+	return w, err
+}
+
+func (c *Client) track(ctx context.Context, e Event, o sendOpts) (*WaitedWrite, bool, error) {
+	if !c.allowed(e.Purpose) {
+		return nil, false, nil
+	}
+	id := uuid()
+	body := tracedEnvelope{envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), pickTraceparent(o.traceparent, ctxTraceparent(ctx))}
+	if !o.wait {
+		return nil, true, c.deliver(ctx, RouteEvents, body, id)
+	}
+	// sent now, not queued: the answer is the settled fate
+	var r Receipts
+	if err := c.send(o.waitContext(ctx), "POST", RouteEvents+o.waitQuery(), body, id, &r); err != nil {
+		return nil, true, err
+	}
+	w := &WaitedWrite{Receipts: r}
+	if r.Wait != nil {
+		w.WaitOutcome = *r.Wait
+	}
+	if len(r.Events) > 0 {
+		w.Fate = r.Events[0].Fate
+	}
+	return w, true, nil
+}
+
+func (c *Client) batchItems(ctx context.Context, events []Event, o sendOpts) []tracedEnvelope {
+	items := []tracedEnvelope{}
+	tp := pickTraceparent(o.traceparent, ctxTraceparent(ctx))
 	for _, e := range events {
 		if c.allowed(e.Purpose) {
-			items = append(items, envelope(uuid(), e.Name, e.Props, e.Subject, e.Purpose, nil))
+			items = append(items, tracedEnvelope{envelope(uuid(), e.Name, e.Props, e.Subject, e.Purpose, nil), tp})
 		}
 	}
+	return items
+}
+
+func batchBody(items []tracedEnvelope, o sendOpts) map[string]any {
+	body := map[string]any{"events": items}
+	if o.defaults != nil {
+		body["defaults"] = o.defaults
+	}
+	return body
+}
+
+// Batch sends only consented events and returns how many. Options: WithDefaults, WithTraceparent
+// (one traceparent for every event of the batch).
+func (c *Client) Batch(ctx context.Context, events []Event, opts ...SendOption) (int, error) {
+	o := buildOpts(opts)
+	items := c.batchItems(ctx, events, o)
 	if len(items) == 0 {
 		return 0, nil
 	}
-	return len(items), c.deliver(ctx, RouteBatch, map[string]any{"events": items}, uuid())
+	return len(items), c.deliver(ctx, RouteBatch, batchBody(items, o), uuid())
+}
+
+// BatchReceipts is Batch that returns the edge's receipts: per-event status, Replayed (the whole
+// request was a retry that already landed) and PayloadMismatches (duplicates whose body differs from
+// the first), and for a duplicate PayloadMatches, DuplicateOf and FirstReceivedAt. It is sent now,
+// never queued offline. nil receipts when no event is consented.
+func (c *Client) BatchReceipts(ctx context.Context, events []Event, opts ...SendOption) (*Receipts, error) {
+	o := buildOpts(opts)
+	items := c.batchItems(ctx, events, o)
+	if len(items) == 0 {
+		return nil, nil
+	}
+	var r Receipts
+	if err := c.send(ctx, "POST", RouteBatch, batchBody(items, o), uuid(), &r); err != nil {
+		return nil, err
+	}
+	return &r, nil
 }
 
 // Identify sends the normalised raw contact over TLS; the edge tokenises it.
@@ -451,7 +528,8 @@ func (c *Client) Identify(ctx context.Context, who Subject, contact *Contact, tr
 		}
 	}
 	id := uuid()
-	return true, c.deliver(ctx, RouteIdentify, envelope(id, "identify", traits, who, purpose, ids), id)
+	body := tracedEnvelope{envelope(id, "identify", traits, who, purpose, ids), pickTraceparent(ctxTraceparent(ctx))}
+	return true, c.deliver(ctx, RouteIdentify, body, id)
 }
 
 func (c *Client) Features(ctx context.Context, subject string, patterns []string, purpose string) (map[string]any, error) {
@@ -562,6 +640,8 @@ type RecommendRequest struct {
 	Fields     []string         `json:"fields,omitempty"`
 	Limit      int              `json:"limit,omitempty"`
 	Purpose    string           `json:"purpose,omitempty"`
+	// PersonalWeight (0 to 1) blends the caller's candidate scores with the person's own taste.
+	PersonalWeight float64 `json:"personalWeight,omitempty"`
 }
 
 // RemovedItem is one candidate the edge left out of a recommendation, with why:

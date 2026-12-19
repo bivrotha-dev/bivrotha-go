@@ -46,6 +46,17 @@ type tcase struct {
 
 var v7 = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
+func TestAccountOnlySubjectSendsNoScopedId(t *testing.T) {
+	e := envelope("e1", "x", nil, Subject{AccountID: "u"}, "", nil)
+	if b, _ := json.Marshal(e.Subject); string(b) != `{"accountId":"u"}` {
+		t.Fatalf("%s", b)
+	}
+	e = envelope("e1", "x", nil, Subject{AccountID: "u", AnonymousID: "a"}, "", nil)
+	if e.Subject.PropertyIdScoped != "a" || e.Subject.AccountId != "u" {
+		t.Fatalf("%+v", e.Subject)
+	}
+}
+
 func TestGeneratedEnvelopeInSync(t *testing.T) {
 	if _, err := os.Stat("../../proto"); err != nil {
 		t.Skip("needs the monorepo's proto/ (standalone mirror)")
@@ -276,5 +287,143 @@ func TestRevokeAndOfflineOutbox(t *testing.T) {
 	out, err := c.Revoke(ctx, "u1", RevokeOptions{Purposes: []string{"analytics"}, Erase: true})
 	if err != nil || out["revoked"] == nil || paths[3] != "/v1/consent/revoke" {
 		t.Fatalf("%v %v %v", out, err, paths)
+	}
+}
+
+func TestConsentErrorsConformance(t *testing.T) {
+	raw, err := os.ReadFile("../conformance.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var whole struct {
+		ConsentErrors struct {
+			Cases []struct {
+				Name string `json:"name"`
+				Call struct {
+					Subject string `json:"subject"`
+					Erase   bool   `json:"erase"`
+				} `json:"call"`
+				Request struct {
+					Method string         `json:"method"`
+					Path   string         `json:"path"`
+					Body   map[string]any `json:"body"`
+				} `json:"request"`
+				Responses []struct {
+					Status  int               `json:"status"`
+					Headers map[string]string `json:"headers"`
+					Body    json.RawMessage   `json:"body"`
+				} `json:"responses"`
+				Requests int `json:"requests"`
+				Error    struct {
+					Status     int    `json:"status"`
+					Code       string `json:"code"`
+					Message    string `json:"message"`
+					RetryAfter int    `json:"retryAfter"`
+				} `json:"error"`
+			} `json:"cases"`
+		} `json:"consentErrors"`
+	}
+	if err := json.Unmarshal(raw, &whole); err != nil {
+		t.Fatal(err)
+	}
+	if len(whole.ConsentErrors.Cases) == 0 {
+		t.Fatal("no consentErrors cases")
+	}
+	for _, c := range whole.ConsentErrors.Cases {
+		c := c
+		t.Run(c.Name, func(t *testing.T) {
+			type seen struct {
+				method, path string
+				body         map[string]any
+			}
+			var got []seen
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				b, _ := io.ReadAll(r.Body)
+				var m map[string]any
+				_ = json.Unmarshal(b, &m)
+				got = append(got, seen{r.Method, r.URL.Path, m})
+				resp := struct {
+					Status  int
+					Headers map[string]string
+					Body    []byte
+				}{200, nil, []byte("{}")}
+				if len(got) <= len(c.Responses) {
+					x := c.Responses[len(got)-1]
+					resp.Status, resp.Headers, resp.Body = x.Status, x.Headers, x.Body
+				}
+				for k, v := range resp.Headers {
+					w.Header().Set(k, v)
+				}
+				w.WriteHeader(resp.Status)
+				_, _ = w.Write(resp.Body)
+			}))
+			defer srv.Close()
+			cl, _ := New(Options{BaseURL: srv.URL, APIKey: "k", Sleep: func(time.Duration) {}})
+			_, err := cl.Revoke(context.Background(), c.Call.Subject, RevokeOptions{Erase: c.Call.Erase})
+			e, ok := err.(*Error)
+			if !ok {
+				t.Fatalf("err = %v", err)
+			}
+			if e.Status != c.Error.Status || e.Code != c.Error.Code || e.RetryAfter != c.Error.RetryAfter ||
+				(c.Error.Message != "" && e.Message != c.Error.Message) {
+				t.Fatalf("err = %+v", e)
+			}
+			if len(got) != c.Requests {
+				t.Fatalf("requests = %d, want %d", len(got), c.Requests)
+			}
+			if got[0].method != c.Request.Method || got[0].path != c.Request.Path || !reflect.DeepEqual(got[0].body, c.Request.Body) {
+				t.Fatalf("request = %+v", got[0])
+			}
+		})
+	}
+}
+
+func TestConsentGetConformance(t *testing.T) {
+	raw, err := os.ReadFile("../conformance.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var whole struct {
+		ConsentGet struct {
+			Cases []struct {
+				Name string `json:"name"`
+				Call struct {
+					Subject string `json:"subject"`
+				} `json:"call"`
+				Request  struct{ Method, Path string } `json:"request"`
+				Status   int                           `json:"status"`
+				Response json.RawMessage               `json:"response"`
+				Result   map[string]any                `json:"result"`
+			} `json:"cases"`
+		} `json:"consentGet"`
+	}
+	if err := json.Unmarshal(raw, &whole); err != nil {
+		t.Fatal(err)
+	}
+	if len(whole.ConsentGet.Cases) == 0 {
+		t.Fatal("no consentGet cases")
+	}
+	for _, c := range whole.ConsentGet.Cases {
+		c := c
+		t.Run(c.Name, func(t *testing.T) {
+			var method, path string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				method, path = r.Method, r.URL.EscapedPath()
+				w.WriteHeader(c.Status)
+				_, _ = w.Write(c.Response)
+			}))
+			defer srv.Close()
+			cl, _ := New(Options{BaseURL: srv.URL, APIKey: "k", Sleep: func(time.Duration) {}})
+			out, err := cl.Consent(context.Background(), c.Call.Subject)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if method != c.Request.Method || path != c.Request.Path {
+				t.Fatalf("request = %s %s", method, path)
+			}
+			if !reflect.DeepEqual(out, c.Result) {
+				t.Fatalf("result = %v", out)
+			}
+		})
 	}
 }

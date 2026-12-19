@@ -130,3 +130,16 @@ func (c *Client) CatalogUpsert(ctx context.Context, catalog, mode string, items 
 	res["upserted"] = upserted
 	return res, nil
 }
+
+// Tombstone reads the erasure tombstone of a subject (GET /consent/tombstones).
+func (c *Client) Tombstone(ctx context.Context, subject string) (map[string]any, error) {
+	var out map[string]any
+	return out, c.send(ctx, "GET", c.mgmt("/consent/tombstones", url.Values{"subject": {subject}}), nil, "", &out)
+}
+
+// LiftTombstone lifts a subject's tombstone with a reason (DELETE /consent/tombstones).
+func (c *Client) LiftTombstone(ctx context.Context, subject, reason string) (map[string]any, error) {
+	var out map[string]any
+	return out, c.send(ctx, "DELETE", c.mgmt("/consent/tombstones", url.Values{"subject": {subject}}),
+		map[string]string{"reason": reason}, "", &out)
+}
