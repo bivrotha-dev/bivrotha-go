@@ -21,10 +21,11 @@ type WireIdentifier struct {
 
 // WireApp is the JSON form of event.v1.App.
 type WireApp struct {
-	Name      string `json:"name,omitempty"`
-	Version   string `json:"version,omitempty"`
-	Build     string `json:"build,omitempty"`
-	Namespace string `json:"namespace,omitempty"`
+	Name          string `json:"name,omitempty"`
+	Version       string `json:"version,omitempty"`
+	Build         string `json:"build,omitempty"`
+	Namespace     string `json:"namespace,omitempty"`
+	InstallSource string `json:"installSource,omitempty"`
 }
 
 // WireOs is the JSON form of event.v1.Os.
@@ -45,6 +46,7 @@ type WireScreen struct {
 	Width   uint32  `json:"width,omitempty"`
 	Height  uint32  `json:"height,omitempty"`
 	Density float64 `json:"density,omitempty"`
+	Name    string  `json:"name,omitempty"`
 }
 
 // WireCampaign is the JSON form of event.v1.Campaign.
@@ -61,6 +63,7 @@ type WireNetwork struct {
 	Wifi     bool   `json:"wifi,omitempty"`
 	Cellular bool   `json:"cellular,omitempty"`
 	Carrier  string `json:"carrier,omitempty"`
+	Type     string `json:"type,omitempty"`
 }
 
 // WireContext is the JSON form of event.v1.Context.
@@ -107,6 +110,8 @@ type WireProvenance struct {
 	SourceId       string `json:"sourceId,omitempty"`
 	ImportId       string `json:"importId,omitempty"`
 	Credential     string `json:"credential,omitempty"`
+	Late           bool   `json:"late,omitempty"`
+	LagSeconds     int64  `json:"lagSeconds,omitempty"`
 }
 
 // WireParty is the JSON form of event.v1.Party.
