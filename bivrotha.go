@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	mrand "math/rand"
 	"net/http"
@@ -172,6 +173,10 @@ func New(o Options) (*Client, error) {
 	o = withEnv(o)
 	if o.APIKey == "" && (o.ClientID == "" || o.ClientSecret == "") {
 		return nil, fmt.Errorf("bivrotha: APIKey or ClientID+ClientSecret required")
+	}
+	// Credential kind by prefix (DX-11): a server SDK takes a bvk_ secret key. Never printed.
+	if o.APIKey != "" && !strings.HasPrefix(o.APIKey, "bvk_") {
+		log.Print("bivrotha: APIKey: expected a bvk_ secret key")
 	}
 	o.BaseURL = strings.TrimRight(o.BaseURL, "/")
 	if o.MaxRetries == 0 {

@@ -12,7 +12,7 @@ import (
 type ProfileOptions struct {
 	Purpose string
 	Include []string // sections, e.g. features, preferences, audiences
-	Keys    []string // feature keys or globs (interest.*)
+	Keys    []string // globs over <section>.<key> (interest.fashion/*, trait.plan)
 	Explain bool     // add why each value is there (PRO-4)
 }
 
