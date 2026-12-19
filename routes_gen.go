@@ -35,6 +35,7 @@ const (
 	RouteEventFates           = "/v1/events/fates"
 	RouteProfileContacts      = "/v1/profiles/{subject}/contacts"
 	RouteProfileContact       = "/v1/profiles/{subject}/contacts/{id}"
+	RouteConsentChange        = "/v1/consent/changes/{changeId}"
 )
 
 // Regions are the regional edge base URLs, by region option value.
