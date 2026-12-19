@@ -32,4 +32,6 @@ const (
 	RouteSegmentMembership    = "/v1/segments/{segment}/membership/{subject}"
 	RouteConsent              = "/v1/consent/{subject}"
 	RouteEventFates           = "/v1/events/fates"
+	RouteProfileContacts      = "/v1/profiles/{subject}/contacts"
+	RouteProfileContact       = "/v1/profiles/{subject}/contacts/{id}"
 )
