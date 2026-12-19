@@ -4,6 +4,20 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Added
+
+- `Jobs()` (management API): `List`, `Get`, `Cancel` and `Wait` for long-running operations; `Wait` returns a
+  `*Error` with code `job_wait_timeout` when the job is still running at the timeout.
+- `Consent(ctx, subject)`: the stored consent of the person a subject belongs to (`GET /v1/consent/{subject}`).
+- `Error.RetryAfter` (seconds, from `Retry-After`); a 429 `erase_rate_limited` on `Revoke` with `Erase` is
+  returned at once and never retried.
+- `Tombstone` and `LiftTombstone` (management API); `RecommendRequest.PersonalWeight`.
+
+### Changed
+
+- An event with only an account id sends `subject {accountId}` alone; `propertyIdScoped` is sent only for an
+  anonymous id, and an event id no longer stands in for a missing subject.
+
 ## [0.4.1] - 2026-12-19
 
 ### Added
