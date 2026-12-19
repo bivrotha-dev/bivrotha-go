@@ -88,7 +88,8 @@ var (
 )
 
 // Error is returned for non-retryable (or exhausted) HTTP failures. Code, Message, Fields,
-// RequestID and Docs come from the API error shape {error, message, fields, requestId, docs}.
+// RequestID, Docs, retryable and RetryAfter come from the API error shape
+// {error, message, fields, requestId, docs, retryable, retryAfter}.
 type Error struct {
 	Status    int
 	Body      string
@@ -97,6 +98,11 @@ type Error struct {
 	Fields    []FieldError
 	RequestID string
 	Docs      string
+	// RetryAfter is the seconds to wait before trying again (the body's retryAfter, else the
+	// Retry-After header); 0 when neither says.
+	RetryAfter int
+	// retryable is the body's own answer; nil for an older server, then the status decides.
+	retryable *bool
 	// Set on 402 plan_upgrade_required.
 	RequiredPlan, Feature string
 }
@@ -109,6 +115,8 @@ func newError(status int, body string) *Error {
 		Fields    []FieldError `json:"fields"`
 		RequestID string       `json:"requestId"`
 		Docs      string       `json:"docs"`
+		Retryable *bool        `json:"retryable"`
+		RetryAt   float64      `json:"retryAfter"`
 		Required  string       `json:"requiredPlan"`
 		Feature   string       `json:"feature"`
 	}
@@ -117,6 +125,7 @@ func newError(status int, body string) *Error {
 		Status: status, Body: body, Code: j.Error, Message: j.Message,
 		Fields: j.Fields, RequestID: j.RequestID, Docs: j.Docs,
 		RequiredPlan: j.Required, Feature: j.Feature,
+		retryable: j.Retryable, RetryAfter: int(math.Ceil(j.RetryAt)),
 	}
 	if e.Code == "" {
 		e.Code = j.Code
@@ -151,8 +160,13 @@ func (e *Error) Is(target error) bool {
 		(target == ErrInvalidCursor && e.Code == "invalid_cursor")
 }
 
-// Retryable is true for 408, 429 and 5xx.
-func (e *Error) Retryable() bool { return e.Status == 408 || e.Status == 429 || e.Status >= 500 }
+// Retryable is the body's retryable when the server sent it, else true for 408, 429 and 5xx.
+func (e *Error) Retryable() bool {
+	if e.retryable != nil {
+		return *e.retryable
+	}
+	return e.Status == 408 || e.Status == 429 || e.Status >= 500
+}
 
 type Client struct {
 	o       Options
@@ -295,13 +309,19 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 			}
 			return nil
 		}
-		if err == nil && (!(status == 429 || status >= 500) || last) {
-			return newError(status, string(raw))
+		var wait time.Duration
+		if err == nil {
+			e := newError(status, string(raw))
+			if !e.Retryable() || last {
+				return e
+			}
+			wait = time.Duration(e.RetryAfter) * time.Second
 		}
 		if err != nil && (last || ctx.Err() != nil) {
 			return err
 		}
-		c.o.Sleep(time.Duration(mrand.Float64() * math.Min(5000, 100*math.Pow(2, float64(attempt))) * float64(time.Millisecond)))
+		jitter := time.Duration(mrand.Float64() * math.Min(5000, 100*math.Pow(2, float64(attempt))) * float64(time.Millisecond))
+		c.o.Sleep(max(wait, jitter))
 	}
 }
 
