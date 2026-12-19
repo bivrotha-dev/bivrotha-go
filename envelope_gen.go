@@ -8,22 +8,84 @@ type WireSubject struct {
 	PropertyIdScoped string           `json:"propertyIdScoped,omitempty"`
 	AccountId        string           `json:"accountId,omitempty"`
 	Identifiers      []WireIdentifier `json:"identifiers,omitempty"`
+	External         bool             `json:"external,omitempty"`
 }
 
 // WireIdentifier is the JSON form of event.v1.Identifier.
 type WireIdentifier struct {
-	Kind  string `json:"kind,omitempty"`
-	Value string `json:"value,omitempty"`
+	Kind      string `json:"kind,omitempty"`
+	Value     string `json:"value,omitempty"`
+	Verified  bool   `json:"verified,omitempty"`
+	Namespace string `json:"namespace,omitempty"`
+}
+
+// WireApp is the JSON form of event.v1.App.
+type WireApp struct {
+	Name      string `json:"name,omitempty"`
+	Version   string `json:"version,omitempty"`
+	Build     string `json:"build,omitempty"`
+	Namespace string `json:"namespace,omitempty"`
+}
+
+// WireOs is the JSON form of event.v1.Os.
+type WireOs struct {
+	Name    string `json:"name,omitempty"`
+	Version string `json:"version,omitempty"`
+}
+
+// WireDevice is the JSON form of event.v1.Device.
+type WireDevice struct {
+	Model        string `json:"model,omitempty"`
+	Manufacturer string `json:"manufacturer,omitempty"`
+	Type         string `json:"type,omitempty"`
+}
+
+// WireScreen is the JSON form of event.v1.Screen.
+type WireScreen struct {
+	Width   uint32  `json:"width,omitempty"`
+	Height  uint32  `json:"height,omitempty"`
+	Density float64 `json:"density,omitempty"`
+}
+
+// WireCampaign is the JSON form of event.v1.Campaign.
+type WireCampaign struct {
+	Source  string `json:"source,omitempty"`
+	Medium  string `json:"medium,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Term    string `json:"term,omitempty"`
+	Content string `json:"content,omitempty"`
+}
+
+// WireNetwork is the JSON form of event.v1.Network.
+type WireNetwork struct {
+	Wifi     bool   `json:"wifi,omitempty"`
+	Cellular bool   `json:"cellular,omitempty"`
+	Carrier  string `json:"carrier,omitempty"`
 }
 
 // WireContext is the JSON form of event.v1.Context.
 type WireContext struct {
-	PageUrl   string `json:"pageUrl,omitempty"`
-	Referrer  string `json:"referrer,omitempty"`
-	UserAgent string `json:"userAgent,omitempty"`
-	Locale    string `json:"locale,omitempty"`
-	Timezone  string `json:"timezone,omitempty"`
-	Ip        string `json:"ip,omitempty"`
+	PageUrl     string        `json:"pageUrl,omitempty"`
+	Referrer    string        `json:"referrer,omitempty"`
+	UserAgent   string        `json:"userAgent,omitempty"`
+	Locale      string        `json:"locale,omitempty"`
+	Timezone    string        `json:"timezone,omitempty"`
+	Ip          string        `json:"ip,omitempty"`
+	Surface     string        `json:"surface,omitempty"`
+	Country     string        `json:"country,omitempty"`
+	Subdivision string        `json:"subdivision,omitempty"`
+	Gpc         bool          `json:"gpc,omitempty"`
+	App         *WireApp      `json:"app,omitempty"`
+	Os          *WireOs       `json:"os,omitempty"`
+	Device      *WireDevice   `json:"device,omitempty"`
+	Screen      *WireScreen   `json:"screen,omitempty"`
+	Campaign    *WireCampaign `json:"campaign,omitempty"`
+	Network     *WireNetwork  `json:"network,omitempty"`
+	SessionId   string        `json:"sessionId,omitempty"`
+	Role        string        `json:"role,omitempty"`
+	ForSelf     *bool         `json:"forSelf,omitempty"`
+	Recipient   string        `json:"recipient,omitempty"`
+	Wearer      string        `json:"wearer,omitempty"`
 }
 
 // WireIntrinsic is the JSON form of event.v1.Intrinsic.
@@ -41,23 +103,73 @@ type WireProvenance struct {
 	Sdk            string `json:"sdk,omitempty"`
 	SdkVersion     string `json:"sdkVersion,omitempty"`
 	UpstreamSource string `json:"upstreamSource,omitempty"`
+	Source         string `json:"source,omitempty"`
+	SourceId       string `json:"sourceId,omitempty"`
+	ImportId       string `json:"importId,omitempty"`
+	Credential     string `json:"credential,omitempty"`
+}
+
+// WireParty is the JSON form of event.v1.Party.
+type WireParty struct {
+	Role    string       `json:"role,omitempty"`
+	Subject *WireSubject `json:"subject,omitempty"`
+	GroupId string       `json:"groupId,omitempty"`
+}
+
+// WireActor is the JSON form of event.v1.Actor.
+type WireActor struct {
+	Kind       string `json:"kind,omitempty"`
+	Id         string `json:"id,omitempty"`
+	OnBehalfOf string `json:"onBehalfOf,omitempty"`
+}
+
+// WireConsentDecision is the JSON form of event.v1.ConsentDecision.
+type WireConsentDecision struct {
+	Lane         string   `json:"lane,omitempty"`
+	Region       string   `json:"region,omitempty"`
+	Jurisdiction string   `json:"jurisdiction,omitempty"`
+	Granted      []string `json:"granted,omitempty"`
+	Denied       []string `json:"denied,omitempty"`
+	Basis        string   `json:"basis,omitempty"`
+}
+
+// WireTrace is the JSON form of event.v1.Trace.
+type WireTrace struct {
+	RequestId   string `json:"requestId,omitempty"`
+	Traceparent string `json:"traceparent,omitempty"`
 }
 
 // WireEnvelope is the JSON form of event.v1.Envelope.
 type WireEnvelope struct {
-	EventId       string          `json:"eventId,omitempty"`
-	EventName     string          `json:"eventName,omitempty"`
-	SchemaVersion uint32          `json:"schemaVersion,omitempty"`
-	OccurredAt    string          `json:"occurredAt,omitempty"`
-	ReceivedAt    string          `json:"receivedAt,omitempty"`
-	TenantId      string          `json:"tenantId,omitempty"`
-	PropertyId    string          `json:"propertyId,omitempty"`
-	Subject       *WireSubject    `json:"subject,omitempty"`
-	ConsentRef    string          `json:"consentRef,omitempty"`
-	Purposes      []string        `json:"purposes,omitempty"`
-	Context       *WireContext    `json:"context,omitempty"`
-	Intrinsic     *WireIntrinsic  `json:"intrinsic,omitempty"`
-	Attributes    map[string]any  `json:"attributes,omitempty"`
-	Sharing       any             `json:"sharing,omitempty"`
-	Provenance    *WireProvenance `json:"provenance,omitempty"`
+	EventId       string               `json:"eventId,omitempty"`
+	EventName     string               `json:"eventName,omitempty"`
+	SchemaVersion uint32               `json:"schemaVersion,omitempty"`
+	OccurredAt    string               `json:"occurredAt,omitempty"`
+	ReceivedAt    string               `json:"receivedAt,omitempty"`
+	TenantId      string               `json:"tenantId,omitempty"`
+	PropertyId    string               `json:"propertyId,omitempty"`
+	Subject       *WireSubject         `json:"subject,omitempty"`
+	ConsentRef    string               `json:"consentRef,omitempty"`
+	Purposes      []string             `json:"purposes,omitempty"`
+	Context       *WireContext         `json:"context,omitempty"`
+	Intrinsic     *WireIntrinsic       `json:"intrinsic,omitempty"`
+	Attributes    map[string]any       `json:"attributes,omitempty"`
+	Sharing       any                  `json:"sharing,omitempty"`
+	Provenance    *WireProvenance      `json:"provenance,omitempty"`
+	GroupId       string               `json:"groupId,omitempty"`
+	Parties       []WireParty          `json:"parties,omitempty"`
+	Actor         *WireActor           `json:"actor,omitempty"`
+	Revision      uint32               `json:"revision,omitempty"`
+	Effects       string               `json:"effects,omitempty"`
+	ExcludeFrom   []string             `json:"excludeFrom,omitempty"`
+	Interactive   bool                 `json:"interactive,omitempty"`
+	Consent       *WireConsentDecision `json:"consent,omitempty"`
+	SampleRate    float64              `json:"sampleRate,omitempty"`
+	PolicyVersion uint32               `json:"policyVersion,omitempty"`
+	Groups        map[string]string    `json:"groups,omitempty"`
+	Seq           int64                `json:"seq,omitempty"`
+	Test          bool                 `json:"test,omitempty"`
+	Trace         *WireTrace           `json:"trace,omitempty"`
+	TraitMeta     map[string]any       `json:"traitMeta,omitempty"`
+	NonProd       bool                 `json:"nonProd,omitempty"`
 }
