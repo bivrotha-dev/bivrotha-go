@@ -4,6 +4,21 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- Aspects (management API): `Aspects` (one page), `AspectsAll` (every page, lazily), `Aspect(key, depth)`,
+  `AspectDomains`, `SetAspectOverride`, `ClearAspectOverride`.
+- `Paginate(path, query)` returns a `*Pager` (`Next(ctx)`, `Item()`, `Err()`) over any management list;
+  keeps your sort and filters, adds the cursor, stops when `nextCursor` is null. Reads `items`, `rows`,
+  `members` or `nodes`.
+- `Billing` (includes `devLookups {used, limit}`) and `InstallVocabulary(version, merge)`.
+- Typed errors: `*Error` gains `RequiredPlan` and `Feature` (402); `errors.Is(err, ErrPlanUpgradeRequired)`
+  and `errors.Is(err, ErrInvalidCursor)` (400 with field rule `invalid_cursor`, `Code` "invalid_cursor").
+  A 403 from the edge keeps its code (`server_only`, `visitor_token_invalid`, ...).
+- `RemovedItem` and `Removed(res)` read the candidates a `Recommend` left out and why.
+
 ### Added
 
 - Lookalikes: `lookalike(context, options)` (`POST /v1/lookalike`) and `lookalikeScore(seed)`

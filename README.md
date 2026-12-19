@@ -43,6 +43,24 @@ return `*bivrotha.Error` with `Status`, `Code`, `Message`, `Fields`, `RequestID`
 `Retryable()` (the API error shape). Releases are git tags (`vX.Y.Z`); the Go module proxy and
 pkg.go.dev pick them up.
 
+### Management API
+
+Calls go to `/api/v1` on the host `TokenURL` points at (OAuth client credentials).
+
+```go
+page, err := c.Aspects(ctx, bivrotha.AspectsQuery{Domain: "demographics", Limit: 50})
+p := c.AspectsAll(bivrotha.AspectsQuery{Search: "age"}) // or c.Paginate("/audiences", url.Values{"sort": {"-createdAt"}})
+for p.Next(ctx) {
+	fmt.Println(p.Item()["key"])
+}
+if errors.Is(p.Err(), bivrotha.ErrInvalidCursor) { /* restart without a cursor */ }
+_, err = c.SetAspectOverride(ctx, "demographics.age_band", map[string]any{"label": "Age group"})
+if errors.Is(err, bivrotha.ErrPlanUpgradeRequired) { /* err.(*bivrotha.Error).RequiredPlan */ }
+```
+
+Also `Aspect(ctx, key, depth)`, `AspectDomains`, `ClearAspectOverride`, `Billing` (with `devLookups`),
+`InstallVocabulary(ctx, "v1", merge)`, `DeleteEvents`, `Refund`, `Refunds`, `CatalogUpsert`.
+
 Tests: `go test ./...` (includes the shared `conformance.json` cases).
 
 ## Flags

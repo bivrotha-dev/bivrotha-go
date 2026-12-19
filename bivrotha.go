@@ -9,6 +9,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -77,6 +78,13 @@ type FieldError struct {
 	Rule string `json:"rule"`
 }
 
+// Sentinels for errors.Is on *Error: a 402 plan_upgrade_required (see RequiredPlan, Feature) and a
+// stale or foreign list cursor (400 invalid_request with field rule invalid_cursor, Code "invalid_cursor").
+var (
+	ErrPlanUpgradeRequired = errors.New("bivrotha: plan_upgrade_required")
+	ErrInvalidCursor       = errors.New("bivrotha: invalid_cursor")
+)
+
 // Error is returned for non-retryable (or exhausted) HTTP failures. Code, Message, Fields,
 // RequestID and Docs come from the API error shape {error, message, fields, requestId, docs}.
 type Error struct {
@@ -87,6 +95,8 @@ type Error struct {
 	Fields    []FieldError
 	RequestID string
 	Docs      string
+	// Set on 402 plan_upgrade_required.
+	RequiredPlan, Feature string
 }
 
 func newError(status int, body string) *Error {
@@ -97,12 +107,22 @@ func newError(status int, body string) *Error {
 		Fields    []FieldError `json:"fields"`
 		RequestID string       `json:"requestId"`
 		Docs      string       `json:"docs"`
+		Required  string       `json:"requiredPlan"`
+		Feature   string       `json:"feature"`
 	}
 	_ = json.Unmarshal([]byte(body), &j) // non-JSON bodies keep the zero values
-	e := &Error{Status: status, Body: body, Code: j.Error, Message: j.Message,
-		Fields: j.Fields, RequestID: j.RequestID, Docs: j.Docs}
+	e := &Error{
+		Status: status, Body: body, Code: j.Error, Message: j.Message,
+		Fields: j.Fields, RequestID: j.RequestID, Docs: j.Docs,
+		RequiredPlan: j.Required, Feature: j.Feature,
+	}
 	if e.Code == "" {
 		e.Code = j.Code
+	}
+	for _, f := range e.Fields {
+		if f.Rule == "invalid_cursor" {
+			e.Code = "invalid_cursor"
+		}
 	}
 	if e.Code == "" {
 		e.Code = fmt.Sprintf("http_%d", status)
@@ -121,6 +141,12 @@ func newError(status int, body string) *Error {
 
 func (e *Error) Error() string {
 	return fmt.Sprintf("bivrotha: http %d %s: %s", e.Status, e.Code, e.Message)
+}
+
+// Is matches ErrPlanUpgradeRequired and ErrInvalidCursor by Code.
+func (e *Error) Is(target error) bool {
+	return (target == ErrPlanUpgradeRequired && e.Code == "plan_upgrade_required") ||
+		(target == ErrInvalidCursor && e.Code == "invalid_cursor")
 }
 
 // Retryable is true for 408, 429 and 5xx.
@@ -503,6 +529,28 @@ type RecommendRequest struct {
 	Purpose    string           `json:"purpose,omitempty"`
 }
 
+// RemovedItem is one candidate the edge left out of a recommendation, with why:
+// seen, viewed, purchased, hidden, excluded or filtered.
+type RemovedItem struct {
+	ID     string `json:"id"`
+	Reason string `json:"reason"`
+}
+
+// Removed reads the "removed" list of a Recommend result.
+func Removed(res map[string]any) []RemovedItem {
+	var out []RemovedItem
+	if l, ok := res["removed"].([]any); ok {
+		for _, x := range l {
+			m, _ := x.(map[string]any)
+			id, _ := m["id"].(string)
+			r, _ := m["reason"].(string)
+			out = append(out, RemovedItem{id, r})
+		}
+	}
+	return out
+}
+
+// Recommend POSTs /v1/recommend; the result carries items and removed (see Removed).
 func (c *Client) Recommend(ctx context.Context, r RecommendRequest) (map[string]any, error) {
 	var out map[string]any
 	err := c.send(ctx, "POST", RouteRecommend, r, "", &out)
