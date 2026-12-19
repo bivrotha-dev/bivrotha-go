@@ -31,6 +31,7 @@ const (
 	RouteBulkImport           = "/v1/import"
 	RouteSegmentMembership    = "/v1/segments/{segment}/membership/{subject}"
 	RouteConsent              = "/v1/consent/{subject}"
+	RouteFlagsUsage           = "/v1/flags/usage"
 	RouteVisitorTokensRevoke  = "/v1/visitor-tokens/revoke"
 	RouteStatus               = "/v1/status"
 	RouteEventFates           = "/v1/events/fates"
