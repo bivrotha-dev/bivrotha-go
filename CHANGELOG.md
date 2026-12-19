@@ -63,7 +63,6 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 - `New` reads `BIVROTHA_EDGE_URL`, `BIVROTHA_API_KEY` and `BIVROTHA_PROPERTY_ID` when unset
   (`NET_*` still work); `EnvDefault(name)` exposes the shared variables.
-
 - `Profile` (include, keys, explain), `Alias` (merge result), `EventFate` and `RecentEvents`.
 - `Features` sends `keys=` (globs such as `interest.*` work); the edge still reads `names=`.
 - Flags stay current through `GET /v1/flags/stream` (default; `FlagsMode: "poll"` re-reads with the ETag, `Close()` stops the stream). `Revoke`, an offline outbox (`OfflineDir`, `FlushOffline`), `Version`.
