@@ -73,6 +73,11 @@ type Options struct {
 	OfflineDir string
 	// Org (default BIVROTHA_ORG) is sent as ?orgId on management calls, for tokens that reach several orgs.
 	Org string
+	// APIVersion is the contract date (YYYY-MM-DD) this client was built against, sent as the
+	// API-Version header on every call. It asserts a minimum and never selects behaviour: a date later
+	// than the server's is refused (400 invalid_request, rule unknown_version), one older than the
+	// oldest kept contract too (version_retired).
+	APIVersion string
 }
 
 // FieldError names one invalid request field.
@@ -330,8 +335,11 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 	}
 }
 
-// authorize sets the property-secret headers or the bearer token on req.
+// authorize sets the property-secret headers or the bearer token on req, and the API-Version pin.
 func (c *Client) authorize(ctx context.Context, req *http.Request) error {
+	if c.o.APIVersion != "" {
+		req.Header.Set("api-version", c.o.APIVersion)
+	}
 	if c.o.PropertyID != "" {
 		req.Header.Set("x-bivrotha-property", c.o.PropertyID)
 		req.Header.Set("x-bivrotha-secret", c.o.APIKey)
