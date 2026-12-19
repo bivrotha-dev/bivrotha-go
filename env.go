@@ -35,5 +35,8 @@ func withEnv(o Options) Options {
 	if o.PropertyID == "" {
 		o.PropertyID = EnvDefault("PROPERTY_ID")
 	}
+	if o.Org == "" {
+		o.Org = EnvDefault("ORG")
+	}
 	return o
 }

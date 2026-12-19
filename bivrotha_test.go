@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"reflect"
@@ -203,6 +204,16 @@ func TestTokenURL(t *testing.T) {
 	tok, err := c.token(context.Background())
 	if err != nil || tok != "jwt" || got != "/api/oauth/token" {
 		t.Fatalf("tok=%q path=%q err=%v", tok, got, err)
+	}
+}
+
+func TestMgmtOrg(t *testing.T) {
+	c, _ := New(Options{APIKey: "k", TokenURL: "https://m.invalid/api/oauth/token", Org: "o 1"})
+	if u := c.mgmt("/catalogs/items/replace", url.Values{"replaceId": {"r"}}); u != "https://m.invalid/api/v1/catalogs/items/replace?orgId=o+1&replaceId=r" {
+		t.Fatal(u)
+	}
+	if u := c.mgmt("/billing", nil); u != "https://m.invalid/api/v1/billing?orgId=o+1" {
+		t.Fatal(u)
 	}
 }
 

@@ -26,7 +26,7 @@ import (
 const DefaultPurpose = "analytics"
 
 // Version is this SDK's release; the v<Version> tag publishes it (CI checks they match).
-const Version = "0.4.0"
+const Version = "0.4.1"
 
 // DefaultTokenURL is where the management app issues edge JWTs for ClientID/ClientSecret.
 const DefaultTokenURL = "https://app.bivrotha.com/api/oauth/token"
@@ -70,6 +70,8 @@ type Options struct {
 	// OfflineDir, when set, keeps sends that fail transiently in an outbox file there; they are
 	// replayed in order after the next successful send or by FlushOffline.
 	OfflineDir string
+	// Org (default BIVROTHA_ORG) is sent as ?orgId on management calls, for tokens that reach several orgs.
+	Org string
 }
 
 // FieldError names one invalid request field.

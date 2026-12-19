@@ -21,8 +21,12 @@ func (c *Client) mgmt(path string, q url.Values) string {
 			q.Del(k)
 		}
 	}
-	if len(q) > 0 {
-		u += "?" + q.Encode()
+	qs := q.Encode()
+	if c.o.Org != "" { // orgId first, like the py SDK
+		qs = strings.TrimSuffix("orgId="+url.QueryEscape(c.o.Org)+"&"+qs, "&")
+	}
+	if qs != "" {
+		u += "?" + qs
 	}
 	return u
 }
@@ -85,14 +89,14 @@ func (c *Client) CatalogUpsert(ctx context.Context, catalog, mode string, items 
 		var r struct {
 			ReplaceID string `json:"replaceId"`
 		}
-		if err := c.send(ctx, "POST", u+"/replace", map[string]string{"catalog": catalog}, uuid(), &r); err != nil {
+		if err := c.send(ctx, "POST", c.mgmt("/catalogs/items/replace", nil), map[string]string{"catalog": catalog}, uuid(), &r); err != nil {
 			return nil, err
 		}
 		rid = r.ReplaceID
 	}
 	abort := func(err error) (map[string]any, error) {
 		if rid != "" {
-			_ = c.send(ctx, "DELETE", u+"/replace?replaceId="+url.QueryEscape(rid), nil, "", nil)
+			_ = c.send(ctx, "DELETE", c.mgmt("/catalogs/items/replace", url.Values{"replaceId": {rid}}), nil, "", nil)
 		}
 		return nil, err
 	}
@@ -118,7 +122,7 @@ func (c *Client) CatalogUpsert(ctx context.Context, catalog, mode string, items 
 		var r struct {
 			Deleted int `json:"deleted"`
 		}
-		if err := c.send(ctx, "POST", u+"/replace/commit", map[string]string{"catalog": catalog, "replaceId": rid}, uuid(), &r); err != nil {
+		if err := c.send(ctx, "POST", c.mgmt("/catalogs/items/replace/commit", nil), map[string]string{"catalog": catalog, "replaceId": rid}, uuid(), &r); err != nil {
 			return abort(err)
 		}
 		res["deleted"] = r.Deleted
