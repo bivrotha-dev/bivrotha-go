@@ -31,7 +31,16 @@ const (
 	RouteBulkImport           = "/v1/import"
 	RouteSegmentMembership    = "/v1/segments/{segment}/membership/{subject}"
 	RouteConsent              = "/v1/consent/{subject}"
+	RouteStatus               = "/v1/status"
 	RouteEventFates           = "/v1/events/fates"
 	RouteProfileContacts      = "/v1/profiles/{subject}/contacts"
 	RouteProfileContact       = "/v1/profiles/{subject}/contacts/{id}"
 )
+
+// Regions are the regional edge base URLs, by region option value.
+var Regions = map[string]string{
+	"us":   "https://edge.bivrotha.com",
+	"eu":   "https://edge-eu.bivrotha.com",
+	"uk":   "https://edge-uk.bivrotha.com",
+	"apac": "https://edge-apac.bivrotha.com",
+}
