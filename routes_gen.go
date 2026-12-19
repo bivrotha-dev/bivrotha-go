@@ -32,6 +32,8 @@ const (
 	RouteSegmentMembership    = "/v1/segments/{segment}/membership/{subject}"
 	RouteConsent              = "/v1/consent/{subject}"
 	RouteVisitorTokensRevoke  = "/v1/visitor-tokens/revoke"
+	RouteAppChallenge         = "/v1/app-tokens/challenge"
+	RouteAppTokens            = "/v1/app-tokens"
 	RouteStatus               = "/v1/status"
 	RouteEventFates           = "/v1/events/fates"
 	RouteRules                = "/v1/rules"
