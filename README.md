@@ -30,14 +30,35 @@ _, err = c.Identify(ctx, bivrotha.Subject{AccountID: "u_1"}, &bivrotha.Contact{E
 | Method                                                           | Route                                 |
 | ---------------------------------------------------------------- | ------------------------------------- |
 | `SetConsent(purposes...)`                                        | – (unset = everything dropped)        |
-| `Track(ctx, Event) (sent bool, err error)`                       | `POST /v1/events`                     |
-| `Batch(ctx, []Event) (int, error)`                               | `POST /v1/batch`                      |
+| `Track(ctx, Event, ...SendOption) (sent bool, err error)`        | `POST /v1/events`                     |
+| `TrackWait(ctx, Event, ...SendOption) (*WaitedWrite, error)`     | `POST /v1/events?wait=processed`      |
+| `Batch(ctx, []Event, ...SendOption) (int, error)`                | `POST /v1/batch`                      |
+| `BatchReceipts(ctx, []Event, ...SendOption) (*Receipts, error)`  | `POST /v1/batch`                      |
+| `AliasBatch(ctx, []AliasPair, AliasBatchOptions)`                | `POST /v1/alias/batch`                |
 | `Identify(ctx, Subject, *Contact, Props, purpose) (bool, error)` | `POST /v1/identify`                   |
 | `Features(ctx, subject, patterns, purpose)`                      | `GET /v1/profiles/{subject}/features` |
 | `Recommend(ctx, RecommendRequest)`                               | `POST /v1/recommend`                  |
 | `Revoke(ctx, subject, RevokeOptions)`                            | `POST /v1/consent/revoke`             |
 | `Consent(ctx, subject)`                                          | `GET /v1/consent/{subject}`           |
 | `FlushOffline(ctx)` (with `OfflineDir`)                          | replays the outbox                    |
+
+Send options: `WaitProcessed(timeout)` (the call waits until the engine has processed the event;
+`TrackWait` returns its `Fate`, `Reached` and `WaitedMs`; `Reached` is false and the fate `queued` when the
+time ran out; sent now, never queued offline), `WithTraceparent(tp)` (W3C trace context, attached as the
+event's top-level `traceparent`; an invalid value is not sent; `ContextWithTraceparent(ctx, header)` carries
+the incoming request's header to every event tracked with that context) and `WithDefaults(BatchDefaults{...})`
+(fields the events of a batch share, sent once in `defaults`, EV-20).
+
+```go
+w, err := c.TrackWait(ctx, bivrotha.Event{Name: "order_completed", Subject: s}, bivrotha.WaitProcessed(3*time.Second))
+r, err := c.BatchReceipts(ctx, events, bivrotha.WithDefaults(bivrotha.BatchDefaults{ConsentRef: "c1"}))
+// r.Replayed, r.PayloadMismatches; r.Events[i].PayloadMatches, .DuplicateOf, .FirstReceivedAt
+id, err := bivrotha.EventIDFrom("orders", "shop-1", "o-1") // deterministic UUIDv5 (EV-18): a re-run is a duplicate
+res, err := c.AliasBatch(ctx, []bivrotha.AliasPair{{AnonymousID: "s-1", AccountID: "u-1"}}, bivrotha.AliasBatchOptions{DryRun: true})
+```
+
+`AliasBatch` needs `personalization` consent like `Alias` (nil and nothing sent without it), sends 1000 pairs per
+request and numbers the rows over the whole list.
 
 429 and 5xx are retried (`MaxRetries`, default 3) with the same idempotency key (a 429 `erase_rate_limited`
 on `Revoke` with `Erase` is returned at once, with `RetryAfter` in seconds); other failures

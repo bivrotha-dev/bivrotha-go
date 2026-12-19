@@ -375,7 +375,13 @@ func (c *Client) once(ctx context.Context, method, path string, payload []byte, 
 	if idem != "" {
 		req.Header.Set("idempotency-key", idem)
 	}
-	res, err := c.o.HTTP.Do(req)
+	hc := c.o.HTTP
+	if d, ok := ctx.Value(waitExtraKey{}).(time.Duration); ok && hc.Timeout > 0 {
+		cp := *hc
+		cp.Timeout += d
+		hc = &cp
+	}
+	res, err := hc.Do(req)
 	if err != nil {
 		return 0, nil, nil, err
 	}
@@ -406,27 +412,96 @@ func envelope(id, name string, props Props, who Subject, purpose string, ids []W
 }
 
 // Track returns sent=false (nothing on the wire) when the purpose is not consented.
-// The idempotency key is generated once and reused across retries.
-func (c *Client) Track(ctx context.Context, e Event) (sent bool, err error) {
-	if !c.allowed(e.Purpose) {
-		return false, nil
-	}
-	id := uuid()
-	return true, c.deliver(ctx, RouteEvents, envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), id)
+// The idempotency key is generated once and reused across retries. Options: WithTraceparent,
+// WaitProcessed (see TrackWait for the fate).
+func (c *Client) Track(ctx context.Context, e Event, opts ...SendOption) (sent bool, err error) {
+	_, sent, err = c.track(ctx, e, buildOpts(opts))
+	return sent, err
 }
 
-// Batch sends only consented events and returns how many.
-func (c *Client) Batch(ctx context.Context, events []Event) (int, error) {
-	items := []WireEnvelope{}
+// TrackWait sends the event now and waits until the engine has processed it (EV-19), for the
+// WaitProcessed timeout (edge default 2s when none is given). It returns the event's fate and the
+// receipts; Reached is false when the time ran out (Fate.Status is then "queued"). nil, nil when the
+// purpose is not consented.
+func (c *Client) TrackWait(ctx context.Context, e Event, opts ...SendOption) (*WaitedWrite, error) {
+	o := buildOpts(opts)
+	o.wait = true
+	w, sent, err := c.track(ctx, e, o)
+	if !sent {
+		return nil, err
+	}
+	return w, err
+}
+
+func (c *Client) track(ctx context.Context, e Event, o sendOpts) (*WaitedWrite, bool, error) {
+	if !c.allowed(e.Purpose) {
+		return nil, false, nil
+	}
+	id := uuid()
+	body := tracedEnvelope{envelope(id, e.Name, e.Props, e.Subject, e.Purpose, nil), pickTraceparent(o.traceparent, ctxTraceparent(ctx))}
+	if !o.wait {
+		return nil, true, c.deliver(ctx, RouteEvents, body, id)
+	}
+	// sent now, not queued: the answer is the settled fate
+	var r Receipts
+	if err := c.send(o.waitContext(ctx), "POST", RouteEvents+o.waitQuery(), body, id, &r); err != nil {
+		return nil, true, err
+	}
+	w := &WaitedWrite{Receipts: r}
+	if r.Wait != nil {
+		w.WaitOutcome = *r.Wait
+	}
+	if len(r.Events) > 0 {
+		w.Fate = r.Events[0].Fate
+	}
+	return w, true, nil
+}
+
+func (c *Client) batchItems(ctx context.Context, events []Event, o sendOpts) []tracedEnvelope {
+	items := []tracedEnvelope{}
+	tp := pickTraceparent(o.traceparent, ctxTraceparent(ctx))
 	for _, e := range events {
 		if c.allowed(e.Purpose) {
-			items = append(items, envelope(uuid(), e.Name, e.Props, e.Subject, e.Purpose, nil))
+			items = append(items, tracedEnvelope{envelope(uuid(), e.Name, e.Props, e.Subject, e.Purpose, nil), tp})
 		}
 	}
+	return items
+}
+
+func batchBody(items []tracedEnvelope, o sendOpts) map[string]any {
+	body := map[string]any{"events": items}
+	if o.defaults != nil {
+		body["defaults"] = o.defaults
+	}
+	return body
+}
+
+// Batch sends only consented events and returns how many. Options: WithDefaults, WithTraceparent
+// (one traceparent for every event of the batch).
+func (c *Client) Batch(ctx context.Context, events []Event, opts ...SendOption) (int, error) {
+	o := buildOpts(opts)
+	items := c.batchItems(ctx, events, o)
 	if len(items) == 0 {
 		return 0, nil
 	}
-	return len(items), c.deliver(ctx, RouteBatch, map[string]any{"events": items}, uuid())
+	return len(items), c.deliver(ctx, RouteBatch, batchBody(items, o), uuid())
+}
+
+// BatchReceipts is Batch that returns the edge's receipts: per-event status, Replayed (the whole
+// request was a retry that already landed) and PayloadMismatches (duplicates whose body differs from
+// the first), and for a duplicate PayloadMatches, DuplicateOf and FirstReceivedAt. It is sent now,
+// never queued offline. nil receipts when no event is consented.
+func (c *Client) BatchReceipts(ctx context.Context, events []Event, opts ...SendOption) (*Receipts, error) {
+	o := buildOpts(opts)
+	items := c.batchItems(ctx, events, o)
+	if len(items) == 0 {
+		return nil, nil
+	}
+	var r Receipts
+	if err := c.send(ctx, "POST", RouteBatch, batchBody(items, o), uuid(), &r); err != nil {
+		return nil, err
+	}
+	return &r, nil
 }
 
 // Identify sends the normalised raw contact over TLS; the edge tokenises it.
@@ -445,7 +520,8 @@ func (c *Client) Identify(ctx context.Context, who Subject, contact *Contact, tr
 		}
 	}
 	id := uuid()
-	return true, c.deliver(ctx, RouteIdentify, envelope(id, "identify", traits, who, purpose, ids), id)
+	body := tracedEnvelope{envelope(id, "identify", traits, who, purpose, ids), pickTraceparent(ctxTraceparent(ctx))}
+	return true, c.deliver(ctx, RouteIdentify, body, id)
 }
 
 func (c *Client) Features(ctx context.Context, subject string, patterns []string, purpose string) (map[string]any, error) {

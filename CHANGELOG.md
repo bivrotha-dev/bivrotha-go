@@ -12,6 +12,16 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 - `Error.RetryAfter` (seconds, from `Retry-After`); a 429 `erase_rate_limited` on `Revoke` with `Erase` is
   returned at once and never retried.
 - `Tombstone` and `LiftTombstone` (management API); `RecommendRequest.PersonalWeight`.
+- `AliasBatch` (`POST /v1/alias/batch`): many pairs at once, a status per pair, `ObservedAt`, `DryRun`; 1000 pairs
+  per request; needs personalization consent like `Alias`.
+- `EventIDFrom(namespace, parts...)`: deterministic UUIDv5 event ids (EV-18), the same in every SDK.
+- `BatchReceipts` and the typed `Receipts` / `Receipt`: `Replayed`, `PayloadMismatches`, and on a duplicate
+  `PayloadMatches`, `DuplicateOf`, `FirstReceivedAt`.
+- `WaitProcessed(timeout)` send option and `TrackWait`: wait until the event is processed and get its fate (EV-19).
+- `BatchDefaults` and the `WithDefaults` option: fields shared by a batch, sent once in `defaults` (EV-20).
+- W3C trace context (DX-107): `ValidTraceparent`, `WithTraceparent`, `ContextWithTraceparent`; a valid traceparent is
+  sent as the event's top-level `traceparent`, an invalid one is not.
+- `Track` and `Batch` take optional `...SendOption`.
 
 ### Changed
 

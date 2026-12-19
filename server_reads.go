@@ -98,3 +98,81 @@ func (c *Client) RecentEvents(
 	err := c.send(ctx, "GET", path, nil, "", &out)
 	return out, err
 }
+
+// AliasPair is one pair of AliasBatch: the anonymous id and the account it belongs to.
+type AliasPair struct {
+	AnonymousID string `json:"anonymousId"`
+	AccountID   string `json:"accountId"`
+	// ObservedAt is when the link was seen (RFC 3339, not in the future); empty means now.
+	ObservedAt string `json:"observedAt,omitempty"`
+}
+
+// AliasBatchRow is the outcome of one pair of AliasBatch.
+type AliasBatchRow struct {
+	// Index is the position of the pair in the list you sent.
+	Index int `json:"index"`
+	// Status: merged, linked, noop, denied (no personalization consent for either id), conflict,
+	// frozen or invalid.
+	Status          string `json:"status"`
+	ProfileID       string `json:"profileId,omitempty"`
+	Merged          *bool  `json:"merged,omitempty"`
+	AccountWasKnown *bool  `json:"accountWasKnown,omitempty"`
+	EventsMoved     *int   `json:"eventsMoved,omitempty"`
+	Error           *struct {
+		Code    string         `json:"code"`
+		Message string         `json:"message"`
+		Details map[string]any `json:"details,omitempty"`
+	} `json:"error,omitempty"`
+}
+
+// AliasBatchResult is what AliasBatch returns: one row per pair, in order, and the count of each status.
+type AliasBatchResult struct {
+	Results []AliasBatchRow `json:"results"`
+	Counts  map[string]int  `json:"counts"`
+	// DryRun is true when nothing was changed.
+	DryRun bool `json:"dryRun"`
+}
+
+// AliasBatchOptions are the options of AliasBatch.
+type AliasBatchOptions struct {
+	// DryRun changes nothing; each row says what would happen.
+	DryRun bool
+	// Purpose is the local consent check; empty means personalization.
+	Purpose string
+}
+
+// AliasBatch joins many anonymous ids to accounts (POST /v1/alias/batch), 1000 pairs per request:
+// longer lists are sent in chunks and the answers joined, Index counting over the whole list. Each
+// pair is answered on its own, so a conflict in one never fails the others. Load the aliases first,
+// then import the history. Like Alias it needs personalization consent: nil without it, nothing sent.
+func (c *Client) AliasBatch(
+	ctx context.Context, pairs []AliasPair, o AliasBatchOptions,
+) (*AliasBatchResult, error) {
+	if o.Purpose == "" {
+		o.Purpose = "personalization"
+	}
+	if !c.allowed(o.Purpose) {
+		return nil, nil
+	}
+	out := &AliasBatchResult{Results: []AliasBatchRow{}, Counts: map[string]int{
+		"merged": 0, "linked": 0, "noop": 0, "denied": 0, "conflict": 0, "frozen": 0, "invalid": 0,
+	}, DryRun: o.DryRun}
+	for i := 0; i < len(pairs); i += 1000 {
+		body := map[string]any{"pairs": pairs[i:min(i+1000, len(pairs))]}
+		if o.DryRun {
+			body["dryRun"] = true
+		}
+		var r AliasBatchResult
+		if err := c.send(ctx, "POST", RouteAliasBatch, body, "", &r); err != nil {
+			return nil, err
+		}
+		for _, row := range r.Results {
+			row.Index += i
+			out.Results = append(out.Results, row)
+		}
+		for k, n := range r.Counts {
+			out.Counts[k] += n
+		}
+	}
+	return out, nil
+}
