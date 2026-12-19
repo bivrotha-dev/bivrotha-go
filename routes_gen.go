@@ -33,6 +33,8 @@ const (
 	RouteConsent              = "/v1/consent/{subject}"
 	RouteStatus               = "/v1/status"
 	RouteEventFates           = "/v1/events/fates"
+	RouteLimits               = "/v1/limits"
+	RouteWhoami               = "/v1/whoami"
 	RouteProfileContacts      = "/v1/profiles/{subject}/contacts"
 	RouteProfileContact       = "/v1/profiles/{subject}/contacts/{id}"
 )
