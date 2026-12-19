@@ -38,6 +38,7 @@ const (
 	RouteEventFates             = "/v1/events/fates"
 	RouteRules                  = "/v1/rules"
 	RouteLimits                 = "/v1/limits"
+	RouteTraitsBatch            = "/v1/traits/batch"
 	RouteAliasBatch             = "/v1/alias/batch"
 	RoutePredictionScoresLookup = "/v1/predictions/scores/lookup"
 	RouteWhoami                 = "/v1/whoami"
