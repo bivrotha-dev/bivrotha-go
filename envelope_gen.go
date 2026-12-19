@@ -172,4 +172,5 @@ type WireEnvelope struct {
 	Trace         *WireTrace           `json:"trace,omitempty"`
 	TraitMeta     map[string]any       `json:"traitMeta,omitempty"`
 	NonProd       bool                 `json:"nonProd,omitempty"`
+	SentName      string               `json:"sentName,omitempty"`
 }
