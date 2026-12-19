@@ -163,8 +163,13 @@ func TestRecommendConformance(t *testing.T) {
 			if !reflect.DeepEqual(any(res), c.Result) || !reflect.DeepEqual(any(got), any(c.Request)) {
 				t.Fatalf("result %v request %v", res, got)
 			}
-			if rm := Removed(res); len(rm) != 1 || rm[0] != (RemovedItem{"sku-2", "purchased"}) {
-				t.Fatalf("removed %v", rm)
+			var want []RemovedItem
+			for _, x := range c.Response.(map[string]any)["removed"].([]any) {
+				m := x.(map[string]any)
+				want = append(want, RemovedItem{m["id"].(string), m["reason"].(string)})
+			}
+			if rm := Removed(res); !reflect.DeepEqual(rm, want) {
+				t.Fatalf("removed %v, want %v", rm, want)
 			}
 		})
 	}
@@ -249,6 +254,10 @@ func TestManagementConformance(t *testing.T) {
 			case "vocabulary.install":
 				m, _ := c.Call["merge"].(bool)
 				res, err = cl.InstallVocabulary(ctx, s("version"), m)
+			case "tombstone.get":
+				res, err = cl.Tombstone(ctx, s("subject"))
+			case "tombstone.lift":
+				res, err = cl.LiftTombstone(ctx, s("subject"), s("reason"))
 			default:
 				t.Fatalf("unknown op %v", c.Call["op"])
 			}

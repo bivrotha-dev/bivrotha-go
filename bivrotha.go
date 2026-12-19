@@ -99,8 +99,8 @@ type Error struct {
 	Fields    []FieldError
 	RequestID string
 	Docs      string
-	// RetryAfter is the seconds to wait before trying again (the body's retryAfter, else the
-	// Retry-After header); 0 when neither says.
+	// RetryAfter is the seconds to wait before trying again (the Retry-After header, else the
+	// body's retryAfter); 0 when neither says.
 	RetryAfter int
 	// retryable is the body's own answer; nil for an older server, then the status decides.
 	retryable *bool
@@ -162,7 +162,11 @@ func (e *Error) Is(target error) bool {
 }
 
 // Retryable is the body's retryable when the server sent it, else true for 408, 429 and 5xx.
+// Never 429 erase_rate_limited: the hourly erase limit does not clear by retrying; wait RetryAfter seconds.
 func (e *Error) Retryable() bool {
+	if e.Code == "erase_rate_limited" {
+		return false
+	}
 	if e.retryable != nil {
 		return *e.retryable
 	}
@@ -307,7 +311,7 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 	}
 	for attempt := 0; ; attempt++ {
 		last := attempt >= c.o.MaxRetries
-		status, raw, err := c.once(ctx, method, path, payload, idem)
+		status, raw, hdr, err := c.once(ctx, method, path, payload, idem)
 		if err == nil && status < 300 {
 			if out != nil && len(raw) > 0 && status != 204 {
 				return json.Unmarshal(raw, out)
@@ -317,6 +321,10 @@ func (c *Client) send(ctx context.Context, method, path string, body any, idem s
 		var wait time.Duration
 		if err == nil {
 			e := newError(status, string(raw))
+			// the Retry-After header beats the body's retryAfter
+			if n, _ := strconv.Atoi(hdr.Get("Retry-After")); n > 0 {
+				e.RetryAfter = n
+			}
 			if !e.Retryable() || last {
 				return e
 			}
@@ -345,7 +353,7 @@ func (c *Client) authorize(ctx context.Context, req *http.Request) error {
 	return nil
 }
 
-func (c *Client) once(ctx context.Context, method, path string, payload []byte, idem string) (int, []byte, error) {
+func (c *Client) once(ctx context.Context, method, path string, payload []byte, idem string) (int, []byte, http.Header, error) {
 	var rd io.Reader
 	if payload != nil {
 		rd = bytes.NewReader(payload)
@@ -356,10 +364,10 @@ func (c *Client) once(ctx context.Context, method, path string, payload []byte, 
 	}
 	req, err := http.NewRequestWithContext(ctx, method, u, rd)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if err := c.authorize(ctx, req); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if payload != nil {
 		req.Header.Set("content-type", "application/json")
@@ -369,14 +377,15 @@ func (c *Client) once(ctx context.Context, method, path string, payload []byte, 
 	}
 	res, err := c.o.HTTP.Do(req)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	defer res.Body.Close()
 	raw, err := io.ReadAll(res.Body)
-	return res.StatusCode, raw, err
+	return res.StatusCode, raw, res.Header, err
 }
 
-// envelope builds the proto-JSON event.v1.Envelope. The scoped id falls back to account/anonymous id, then the event id.
+// envelope builds the proto-JSON event.v1.Envelope. The scoped id is the anonymous id only: with an
+// account id alone the edge stores the event under the account, and an event id never stands in for a subject.
 func envelope(id, name string, props Props, who Subject, purpose string, ids []WireIdentifier) WireEnvelope {
 	if purpose == "" {
 		purpose = DefaultPurpose
@@ -387,16 +396,9 @@ func envelope(id, name string, props Props, who Subject, purpose string, ids []W
 	if props == nil {
 		props = Props{}
 	}
-	scoped := who.AccountID
-	if who.AnonymousID != "" {
-		scoped = who.AnonymousID
-	}
-	if scoped == "" {
-		scoped = id
-	}
 	return WireEnvelope{
 		EventId: id, EventName: name, SchemaVersion: 1, OccurredAt: time.Now().UTC().Format("2006-01-02T15:04:05.000Z"),
-		Subject:    &WireSubject{PropertyIdScoped: scoped, AccountId: who.AccountID, Identifiers: ids},
+		Subject:    &WireSubject{PropertyIdScoped: who.AnonymousID, AccountId: who.AccountID, Identifiers: ids},
 		Purposes:   []string{purpose},
 		Attributes: props,
 		Provenance: &WireProvenance{Sdk: "bivrotha-go", SdkVersion: Version},
@@ -554,6 +556,8 @@ type RecommendRequest struct {
 	Fields     []string         `json:"fields,omitempty"`
 	Limit      int              `json:"limit,omitempty"`
 	Purpose    string           `json:"purpose,omitempty"`
+	// PersonalWeight (0 to 1) blends the caller's candidate scores with the person's own taste.
+	PersonalWeight float64 `json:"personalWeight,omitempty"`
 }
 
 // RemovedItem is one candidate the edge left out of a recommendation, with why:

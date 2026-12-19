@@ -36,9 +36,11 @@ _, err = c.Identify(ctx, bivrotha.Subject{AccountID: "u_1"}, &bivrotha.Contact{E
 | `Features(ctx, subject, patterns, purpose)`                      | `GET /v1/profiles/{subject}/features` |
 | `Recommend(ctx, RecommendRequest)`                               | `POST /v1/recommend`                  |
 | `Revoke(ctx, subject, RevokeOptions)`                            | `POST /v1/consent/revoke`             |
+| `Consent(ctx, subject)`                                          | `GET /v1/consent/{subject}`           |
 | `FlushOffline(ctx)` (with `OfflineDir`)                          | replays the outbox                    |
 
-429 and 5xx are retried (`MaxRetries`, default 3) with the same idempotency key; other failures
+429 and 5xx are retried (`MaxRetries`, default 3) with the same idempotency key (a 429 `erase_rate_limited`
+on `Revoke` with `Erase` is returned at once, with `RetryAfter` in seconds); other failures
 return `*bivrotha.Error` with `Status`, `Code`, `Message`, `Fields`, `RequestID`, `Docs` and
 `Retryable()` (the API error shape). Releases are git tags (`vX.Y.Z`); the Go module proxy and
 pkg.go.dev pick them up.
@@ -57,6 +59,9 @@ if errors.Is(p.Err(), bivrotha.ErrInvalidCursor) { /* restart without a cursor *
 _, err = c.SetAspectOverride(ctx, "demographics.age_band", map[string]any{"label": "Age group"})
 if errors.Is(err, bivrotha.ErrPlanUpgradeRequired) { /* err.(*bivrotha.Error).RequiredPlan */ }
 ```
+
+Jobs of long operations: `c.Jobs().List(ctx, JobsQuery{Status: "running"})`, `Get`, `Cancel`, and
+`Wait(ctx, id, timeout, interval)`, which returns the ended job or a `*Error` with code `job_wait_timeout`.
 
 Also `Aspect(ctx, key, depth)`, `AspectDomains`, `ClearAspectOverride`, `Billing` (with `devLookups`),
 `InstallVocabulary(ctx, "v1", merge)`, `DeleteEvents`, `Refund`, `Refunds`, `CatalogUpsert`.
