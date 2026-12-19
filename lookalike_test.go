@@ -14,7 +14,7 @@ import (
 )
 
 func TestLookalikeConformance(t *testing.T) {
-	raw, err := os.ReadFile("../conformance.json")
+	raw, err := os.ReadFile("testdata/conformance.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ type confCase struct {
 }
 
 func loadCases(t *testing.T, section string) []confCase {
-	raw, err := os.ReadFile("../conformance.json")
+	raw, err := os.ReadFile("testdata/conformance.json")
 	if err != nil {
 		t.Fatal(err)
 	}
