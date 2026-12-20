@@ -197,6 +197,55 @@ func (c *Client) CatalogChanges(ctx context.Context, o CatalogChangesOptions) (m
 	return out, c.send(ctx, "GET", c.mgmt("/catalogs/changes", q), nil, "", &out)
 }
 
+// CatalogOffersGet calls GET /catalogs/offers (MK-72): the listings (one per channel, each with its own
+// url, price and availability) of one item, with the item's availability. 404 when the item does not exist.
+func (c *Client) CatalogOffersGet(ctx context.Context, catalog, id string) (map[string]any, error) {
+	if catalog == "" {
+		catalog = "default"
+	}
+	var out map[string]any
+	return out, c.send(ctx, "GET", c.mgmt("/catalogs/offers", url.Values{"catalog": {catalog}, "id": {id}}), nil, "", &out)
+}
+
+// CatalogOffersPut calls PUT /catalogs/offers: replaces the item's offers (at most 32; an empty list
+// removes them) and returns the item's offers and availability. An offer is {channel, externalId?, url?,
+// price?, currency?, available?, listedAt?}.
+func (c *Client) CatalogOffersPut(ctx context.Context, catalog, id string, offers []map[string]any) (map[string]any, error) {
+	if catalog == "" {
+		catalog = "default"
+	}
+	if offers == nil {
+		offers = []map[string]any{}
+	}
+	var out map[string]any
+	return out, c.send(ctx, "PUT", c.mgmt("/catalogs/offers", nil),
+		map[string]any{"catalog": catalog, "id": id, "offers": offers}, uuid(), &out)
+}
+
+// CatalogOffersDelete calls DELETE /catalogs/offers: removes the item's offers on one channel, or only
+// the one with externalID (when not empty); 404 when there are none. The answer is {catalog, id, channel, removed}.
+func (c *Client) CatalogOffersDelete(ctx context.Context, catalog, id, channel, externalID string) (map[string]any, error) {
+	if catalog == "" {
+		catalog = "default"
+	}
+	q := url.Values{"catalog": {catalog}, "id": {id}, "channel": {channel}}
+	if externalID != "" {
+		q.Set("externalId", externalID)
+	}
+	var out map[string]any
+	return out, c.send(ctx, "DELETE", c.mgmt("/catalogs/offers", q), nil, uuid(), &out)
+}
+
+// CatalogOfferChannels calls GET /catalogs/offers without an id: the channels a catalog's offers are
+// on, with how many offers each holds and how many are available.
+func (c *Client) CatalogOfferChannels(ctx context.Context, catalog string) (map[string]any, error) {
+	if catalog == "" {
+		catalog = "default"
+	}
+	var out map[string]any
+	return out, c.send(ctx, "GET", c.mgmt("/catalogs/offers", url.Values{"catalog": {catalog}}), nil, "", &out)
+}
+
 // Tombstone reads the erasure tombstone of a subject (GET /consent/tombstones).
 func (c *Client) Tombstone(ctx context.Context, subject string) (map[string]any, error) {
 	var out map[string]any

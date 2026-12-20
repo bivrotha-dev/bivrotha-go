@@ -732,6 +732,10 @@ type RecommendRange struct {
 // filter, and how it matches"). A value of Attributes / ExcludeAttributes is a scalar (equal), a
 // list (any of, at most 100) or a RecommendRange. A category also covers the ones below it.
 type RecommendFilters struct {
+	// Channels keeps items with a listing (offer) on one of these channels (at most 20), and with
+	// InStock (the default) an available one; each item then carries `offer`, the matching listing
+	// (MK-72). An item with no offers never matches.
+	Channels          []string       `json:"channels,omitempty"`
 	PriceMin          *float64       `json:"priceMin,omitempty"`
 	PriceMax          *float64       `json:"priceMax,omitempty"`
 	Currency          string         `json:"currency,omitempty"`
