@@ -67,7 +67,7 @@ type Options struct {
 	// FlagsMode is "stream" (default: GET /v1/flags/stream keeps the ruleset current within
 	// seconds, started on the first flag call; stop it with Close) or "poll" (ETag re-read per TTL).
 	FlagsMode   string
-	Environment string // overrides the property environment in the flag document
+	Environment string // overrides the property environment in the flag document; also the data space of management calls (?environment=, prod is not sent)
 	// OfflineDir, when set, keeps sends that fail transiently in an outbox file there; they are
 	// replayed in order after the next successful send or by FlushOffline.
 	OfflineDir string
@@ -687,6 +687,18 @@ type RecommendRequest struct {
 	// Candidates: re-rank with attributes, e.g. {"id":"x","brand":"Nike","size":"10.5","price":74}.
 	Candidates []map[string]any `json:"candidates,omitempty"`
 	SeenIDs    []string         `json:"seenIds,omitempty"`
+	// CartItemIDs are the items in the cart (strategy bundle_with).
+	CartItemIDs []string `json:"cartItemIds,omitempty"`
+	// Similarity tunes strategy similar: {"weights": {...}, "mustMatch": [...], "priceScale": 3}.
+	Similarity map[string]any `json:"similarity,omitempty"`
+	// Since (RFC 3339) and SavedSearchIDs read the matches of saved searches (strategy saved_search_matches).
+	Since          string   `json:"since,omitempty"`
+	SavedSearchIDs []string `json:"savedSearchIds,omitempty"`
+	// Explain true answers how each item scored; WhyNot (at most 100 item ids) names the stage that left each one out (RC-76).
+	Explain bool     `json:"explain,omitempty"`
+	WhyNot  []string `json:"whyNot,omitempty"`
+	// Locale picks the language of the reason texts and the item fields (BCP 47, e.g. "de").
+	Locale string `json:"locale,omitempty"`
 	// Filters is a RecommendFilters, or a map for a filter this version does not name.
 	Filters any            `json:"filters,omitempty"`
 	Rules   map[string]any `json:"rules,omitempty"`
