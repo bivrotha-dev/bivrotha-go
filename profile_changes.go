@@ -89,6 +89,71 @@ func (c *Client) HideBrand(ctx context.Context, subject string, brands ...string
 	return c.addPref(ctx, subject, "hidden_brands", brands)
 }
 
+// removePref removes values from the list the subject stored under key.
+func (c *Client) removePref(ctx context.Context, subject, key string, drop []string) (bool, error) {
+	if len(mergeList(nil, drop)) == 0 {
+		return false, nil
+	}
+	doc, err := c.GetPreferences(ctx, subject)
+	if err != nil {
+		return false, err
+	}
+	var cur any
+	if p, ok := doc["preferences"].(map[string]any); ok {
+		if e, ok := p[key].(map[string]any); ok {
+			cur = e["value"]
+		}
+	}
+	gone := map[string]bool{}
+	for _, s := range drop {
+		gone[s] = true
+	}
+	kept := []string{}
+	for _, s := range mergeList(cur, nil) {
+		if !gone[s] {
+			kept = append(kept, s)
+		}
+	}
+	var v any = kept
+	if len(kept) == 0 {
+		v = nil // an empty list clears the key
+	}
+	return c.SetPreferences(ctx, subject, map[string]any{key: v})
+}
+
+// HideOwner makes recommendations never show items of these owners (sellers, authors, publishers:
+// the `owner` ids of catalog items; `hidden_owners`, up to 5,000).
+func (c *Client) HideOwner(ctx context.Context, subject string, owners ...string) (bool, error) {
+	return c.addPref(ctx, subject, "hidden_owners", owners)
+}
+
+// followKeys maps what a person can follow to the stored list.
+var followKeys = map[string]string{
+	"owner":    "followed_owners",
+	"brand":    "followed_brands",
+	"category": "followed_categories",
+}
+
+// Follow records that the subject follows owners, brands or categories (kind "owner", "brand" or
+// "category"; up to 5,000 each). The from_followed strategy and a recommend rule with `preference`
+// read them for a person who consented to recommendations.
+func (c *Client) Follow(ctx context.Context, subject, kind string, ids ...string) (bool, error) {
+	key, ok := followKeys[kind]
+	if !ok {
+		return false, &Error{Code: "invalid_argument", Message: "follow: kind must be owner, brand or category"}
+	}
+	return c.addPref(ctx, subject, key, ids)
+}
+
+// Unfollow stops following: it removes the ids from the list Follow wrote.
+func (c *Client) Unfollow(ctx context.Context, subject, kind string, ids ...string) (bool, error) {
+	key, ok := followKeys[kind]
+	if !ok {
+		return false, &Error{Code: "invalid_argument", Message: "unfollow: kind must be owner, brand or category"}
+	}
+	return c.removePref(ctx, subject, key, ids)
+}
+
 // ProfileChange is one entry of the profile change feed (PRO-10).
 type ProfileChange map[string]any
 
