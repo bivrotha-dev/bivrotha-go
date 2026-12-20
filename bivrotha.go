@@ -660,6 +660,24 @@ type RecommendRequest struct {
 	Purpose    string           `json:"purpose,omitempty"`
 	// PersonalWeight (0 to 1) blends the caller's candidate scores with the person's own taste.
 	PersonalWeight float64 `json:"personalWeight,omitempty"`
+	// Weights blends the strategies' signals, e.g. {"vector": 0.5}.
+	Weights map[string]any `json:"weights,omitempty"`
+	// Scope narrows the answer, e.g. {"owner": "seller-A"}.
+	Scope map[string]any `json:"scope,omitempty"`
+	// Preferences are per-rule modes, e.g. {"price_band": {"mode": "lift", "weight": 1}}.
+	Preferences map[string]any `json:"preferences,omitempty"`
+	// Session is the visit's intent: brands, priceMax, currency.
+	Session map[string]any `json:"session,omitempty"`
+	// Context is what the page knows: device, referrer, utm, localHour.
+	Context map[string]any `json:"context,omitempty"`
+	// Consent names the purposes the caller holds, as the edge expects them.
+	Consent map[string]any `json:"consent,omitempty"`
+	// Query, SearchID and Offset page a search answer; Offset is a pointer so 0 is sent.
+	Query    string `json:"query,omitempty"`
+	SearchID string `json:"searchId,omitempty"`
+	Offset   *int   `json:"offset,omitempty"`
+	// Simulate answers as if the person had these interests, preferences and views.
+	Simulate map[string]any `json:"simulate,omitempty"`
 }
 
 // RemovedItem is one candidate the edge left out of a recommendation, with why:
