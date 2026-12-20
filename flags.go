@@ -23,7 +23,7 @@ type FlagVariant struct {
 
 type FlagCondition struct {
 	Attr  string `json:"attr"` // audience, environment, subject or trait.<name>
-	Op    string `json:"op"`   // in, not_in, eq, neq, gt, gte, lt, lte, contains, exists, not_exists
+	Op    string `json:"op"`   // in, not_in, eq, neq, gt, gte, lt, lte, contains, exists, not_exists, known, unknown
 	Value any    `json:"value,omitempty"`
 }
 
@@ -187,9 +187,9 @@ func MatchFlagCondition(c FlagCondition, ctx FlagContext) bool {
 		return 0, false
 	}
 	switch c.Op {
-	case "exists":
+	case "exists", "known":
 		return !missing
-	case "not_exists":
+	case "not_exists", "unknown":
 		return missing
 	case "not_in", "neq":
 		return missing || !anyIn(actual)

@@ -8,6 +8,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 - `SendEnvelopes(ctx, client, ingestURL, secret, envelopes, now)` with `SignedEnvelope` and `EnvelopeResult` (IN-41, IN-P22): sends 1 to `MaxEnvelopeBatch` (100) signed envelopes to a connector source, signed like a webhook, and returns one result per envelope in order; a single envelope the consent lane did not keep has `Lane` `anonymous`.
 - `NewUnits(amount, unit)` and `MustUnits` (EV-54, F-P21): the `{amount, unit}` value of a schema field of type units (points, credits, tokens), beside `NewMoney`; the unit is upper-cased and the amount is a decimal string the edge rounds to the unit's registered decimals.
+- Flag rules: the `known` and `unknown` condition operators (MK-20) match like `exists` and `not_exists`; the shared vectors pin them.
 - Exposure epoch (AJ-83): `Flag.Epoch` (raised each time an experiment on the flag starts or resumes) is part of the exposure memory's key, so a new epoch sends each `$exposure` again.
 - `StrategyVisuallySimilar` and `ItemWithVectors(item, vectors)` (RC-62, RC-P28): the visually_similar strategy with `Vector`, `Weights["vectors"]`, `Rules["vectorBlend"]` and the `no_vector` fallback, and item vectors per declared space for `CatalogUpsert`.
 - `SizeEntry` and `SetSizes(ctx, subject, sizes)` write the `sizes` preference (PF-72, PF-P40): an entry per garment domain and sizing system; empty `System`, `Scale`, `Width` and `Length` are left out.

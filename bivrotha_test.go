@@ -428,6 +428,44 @@ func TestConsentGetConformance(t *testing.T) {
 	}
 }
 
+// MK-72: the offers of an item are one route, read, replaced, removed by channel and listed by channel;
+// the recommend filter `channels` is sent as given.
+func TestCatalogOffersAndChannelsFilter(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got = append(got, r.Method+" "+r.URL.RequestURI()+" "+string(b))
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer srv.Close()
+	c, err := New(Options{BaseURL: srv.URL, APIKey: "bvk_k", PropertyID: "p", TokenURL: srv.URL + "/api/oauth/token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	_, _ = c.CatalogOffersGet(ctx, "", "i1")
+	_, _ = c.CatalogOffersPut(ctx, "shop", "i1", []map[string]any{{"channel": "own-shop", "price": 9.5}})
+	_, _ = c.CatalogOffersPut(ctx, "shop", "i1", nil)
+	_, _ = c.CatalogOffersDelete(ctx, "shop", "i1", "own-shop", "")
+	_, _ = c.CatalogOffersDelete(ctx, "shop", "i1", "own-shop", "x9")
+	_, _ = c.CatalogOfferChannels(ctx, "")
+	b, _ := json.Marshal(RecommendFilters{Channels: []string{"own-shop"}})
+	want := []string{
+		"GET /api/v1/catalogs/offers?catalog=default&id=i1 ",
+		`PUT /api/v1/catalogs/offers {"catalog":"shop","id":"i1","offers":[{"channel":"own-shop","price":9.5}]}`,
+		`PUT /api/v1/catalogs/offers {"catalog":"shop","id":"i1","offers":[]}`,
+		"DELETE /api/v1/catalogs/offers?catalog=shop&channel=own-shop&id=i1 ",
+		"DELETE /api/v1/catalogs/offers?catalog=shop&channel=own-shop&externalId=x9&id=i1 ",
+		"GET /api/v1/catalogs/offers?catalog=default ",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q", got)
+	}
+	if string(b) != `{"channels":["own-shop"]}` {
+		t.Fatalf("filters = %s", b)
+	}
+}
+
 // MK-44: catalog changes are a GET with only the options given; effects and reason are sent only when they matter.
 func TestCatalogChangesEffectsReason(t *testing.T) {
 	var got []string
