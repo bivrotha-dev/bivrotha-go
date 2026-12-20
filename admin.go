@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -77,6 +78,12 @@ func (c *Client) Refunds(ctx context.Context, eventID string) (map[string]any, e
 // CatalogUpsert calls PUT /catalogs/items in chunks of 1000. mode "replace" over more than one chunk
 // uses a replace session: nothing is deleted until commit, and a failed chunk aborts it.
 func (c *Client) CatalogUpsert(ctx context.Context, catalog, mode string, items []map[string]any) (map[string]any, error) {
+	return c.CatalogUpsertEffects(ctx, catalog, mode, "", items)
+}
+
+// CatalogUpsertEffects is CatalogUpsert with the MK-44 effects: "profile_only" or "none" stores the
+// items without letting their changes start journeys (a history load); "all" or "" sends nothing.
+func (c *Client) CatalogUpsertEffects(ctx context.Context, catalog, mode, effects string, items []map[string]any) (map[string]any, error) {
 	if catalog == "" {
 		catalog = "default"
 	}
@@ -110,6 +117,9 @@ func (c *Client) CatalogUpsert(ctx context.Context, catalog, mode string, items 
 		if rid != "" {
 			body["replaceId"] = rid
 		}
+		if effects == "profile_only" || effects == "none" {
+			body["effects"] = effects
+		}
 		var r struct {
 			Upserted int  `json:"upserted"`
 			Deleted  *int `json:"deleted"`
@@ -133,6 +143,58 @@ func (c *Client) CatalogUpsert(ctx context.Context, catalog, mode string, items 
 	}
 	res["upserted"] = upserted
 	return res, nil
+}
+
+// CatalogImport calls POST /catalogs/items/import (RC-27): opts (url, catalog, format, compression, mode,
+// replaceId, maxRejects, effects) are posted as given; the answer is the queued job.
+func (c *Client) CatalogImport(ctx context.Context, opts map[string]any) (map[string]any, error) {
+	var out map[string]any
+	return out, c.send(ctx, "POST", c.mgmt("/catalogs/items/import", nil), opts, uuid(), &out)
+}
+
+// CatalogDelete calls DELETE /catalogs/items by ids, in chunks of 1000. reason "sold" (MK-44) logs each
+// delete as a sale, which starts the journeys whose entry is a sold change; the default "removed" starts none.
+func (c *Client) CatalogDelete(ctx context.Context, catalog string, ids []string, reason string) (map[string]any, error) {
+	if catalog == "" {
+		catalog = "default"
+	}
+	deleted := 0
+	for i := 0; i < len(ids); i += 1000 {
+		body := map[string]any{"catalog": catalog, "ids": ids[i:min(i+1000, len(ids))]}
+		if reason == "sold" {
+			body["reason"] = "sold"
+		}
+		var r struct {
+			Deleted int `json:"deleted"`
+		}
+		if err := c.send(ctx, "DELETE", c.mgmt("/catalogs/items", nil), body, uuid(), &r); err != nil {
+			return nil, err
+		}
+		deleted += r.Deleted
+	}
+	return map[string]any{"catalog": catalog, "deleted": deleted}, nil
+}
+
+// CatalogChangesOptions are the options of CatalogChanges; a zero value is not sent (After nil: first page).
+type CatalogChangesOptions struct {
+	Catalog string
+	Kind    string // created, price_dropped, back_in_stock, sold, ...
+	After   *int   // the last changeId read
+	Limit   int
+}
+
+// CatalogChanges calls GET /catalogs/changes (MK-44): what the catalog log detected, oldest first. Page with
+// After; nextAfter is set while more follow. The answer is returned as it came.
+func (c *Client) CatalogChanges(ctx context.Context, o CatalogChangesOptions) (map[string]any, error) {
+	q := url.Values{"catalog": {o.Catalog}, "kind": {o.Kind}}
+	if o.After != nil {
+		q.Set("after", strconv.Itoa(*o.After))
+	}
+	if o.Limit > 0 {
+		q.Set("limit", strconv.Itoa(o.Limit))
+	}
+	var out map[string]any
+	return out, c.send(ctx, "GET", c.mgmt("/catalogs/changes", q), nil, "", &out)
 }
 
 // Tombstone reads the erasure tombstone of a subject (GET /consent/tombstones).

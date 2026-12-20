@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `CatalogChanges` (`GET /catalogs/changes`), `CatalogImport`, `CatalogDelete(reason)` and `CatalogUpsertEffects` (`profile_only` or `none` for a history load; `all` sends nothing); `reason "sold"` logs a delete as a sale (MK-44).
 - Every management operation of the shared conformance file as a client method (about 100: `Dsr*`, `Rights*`, `Limits*`, `LogDrains*`, `Properties*`, `PropertyGroups*`, `OperatorAccess*`, `Connectors*`, `Interests*`, `Requests*`, `Members*`, `RecommendBulk*`, `ProfilesExport`, `ProfilesAt`, ...), generated from `gen/mgmt_ops.json`; `RecommendBulkDownload`, `InstallVocabularyPack`; `LookalikeScoreOptions.Explain`.
 - `RecommendRequest` sends `Weights`, `Scope`, `Preferences`, `Session`, `Context`, `Consent`, `Query`, `SearchID`, `Offset` and `Simulate`; `AspectsQuery` has `Type` and `Origin`; `AspectWith(ctx, key, AspectOptions{Depth, Types, MinWeight})` reads the relation graph.
 - A 429 `quota_exceeded` is never retried (even from an older server) and its `*Error` carries `Meter`, `Scope`, `Limit`, `Used`, `ResetsAt` and `UpgradeURL`; `errors.Is(err, ErrQuotaExceeded)` matches it (OP-45).

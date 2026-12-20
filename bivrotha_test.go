@@ -427,3 +427,37 @@ func TestConsentGetConformance(t *testing.T) {
 		})
 	}
 }
+
+// MK-44: catalog changes are a GET with only the options given; effects and reason are sent only when they matter.
+func TestCatalogChangesEffectsReason(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got = append(got, r.Method+" "+r.URL.RequestURI()+" "+string(b))
+		_, _ = w.Write([]byte(`{"deleted":1}`))
+	}))
+	defer srv.Close()
+	c, err := New(Options{BaseURL: srv.URL, APIKey: "bvk_k", PropertyID: "p", TokenURL: srv.URL + "/api/oauth/token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, after := context.Background(), 3
+	items := []map[string]any{{"id": "a"}}
+	_, _ = c.CatalogChanges(ctx, CatalogChangesOptions{})
+	_, _ = c.CatalogChanges(ctx, CatalogChangesOptions{Catalog: "shop", Kind: "price_dropped", After: &after, Limit: 50})
+	_, _ = c.CatalogUpsertEffects(ctx, "shop", "", "all", items)
+	_, _ = c.CatalogUpsertEffects(ctx, "shop", "", "profile_only", items)
+	_, _ = c.CatalogImport(ctx, map[string]any{"url": "https://f/x", "effects": "none"})
+	_, _ = c.CatalogDelete(ctx, "shop", []string{"a"}, "sold")
+	want := []string{
+		"GET /api/v1/catalogs/changes ",
+		"GET /api/v1/catalogs/changes?after=3&catalog=shop&kind=price_dropped&limit=50 ",
+		`PUT /api/v1/catalogs/items {"catalog":"shop","items":[{"id":"a"}],"mode":"upsert"}`,
+		`PUT /api/v1/catalogs/items {"catalog":"shop","effects":"profile_only","items":[{"id":"a"}],"mode":"upsert"}`,
+		`POST /api/v1/catalogs/items/import {"effects":"none","url":"https://f/x"}`,
+		`DELETE /api/v1/catalogs/items {"catalog":"shop","ids":["a"],"reason":"sold"}`,
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %q", got)
+	}
+}
