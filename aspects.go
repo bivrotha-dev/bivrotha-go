@@ -91,10 +91,16 @@ func (c *Client) Billing(ctx context.Context) (map[string]any, error) {
 // InstallVocabulary installs the standard event vocabulary ("" = "v1"); merge also adds its missing
 // optional fields to events the org already registered. Returns {vocabulary, events}.
 func (c *Client) InstallVocabulary(ctx context.Context, version string, merge bool) (map[string]any, error) {
+	return c.InstallVocabularyPack(ctx, version, "", merge)
+}
+
+// InstallVocabularyPack installs one named pack of the vocabulary ("core", "app_lifecycle",
+// "live_commerce", "marketplace"); an unknown pack is a 404 unknown_pack.
+func (c *Client) InstallVocabularyPack(ctx context.Context, version, pack string, merge bool) (map[string]any, error) {
 	if version == "" {
 		version = "v1"
 	}
-	q := url.Values{"version": {version}}
+	q := url.Values{"version": {version}, "pack": {pack}}
 	if merge {
 		q.Set("merge", "true")
 	}
@@ -138,14 +144,18 @@ func (p *Pager) Next(ctx context.Context) bool {
 			q.Set("cursor", p.cursor)
 		}
 		var page struct {
-			Items, Rows, Members, Nodes []map[string]any
-			NextCursor                  *string `json:"nextCursor"`
+			Items, Rows, Members, Nodes, Profiles []map[string]any
+			NextCursor                            *string `json:"nextCursor"`
+			Next                                  *string `json:"next"` // profile export
 		}
 		if p.err = p.c.send(ctx, "GET", p.c.mgmt(p.path, q), nil, "", &page); p.err != nil {
 			return false
 		}
-		for _, l := range [][]map[string]any{page.Items, page.Rows, page.Members, page.Nodes} {
+		for _, l := range [][]map[string]any{page.Items, page.Rows, page.Members, page.Nodes, page.Profiles} {
 			p.buf = append(p.buf, l...)
+		}
+		if page.NextCursor == nil {
+			page.NextCursor = page.Next
 		}
 		p.done = page.NextCursor == nil || *page.NextCursor == ""
 		if !p.done {

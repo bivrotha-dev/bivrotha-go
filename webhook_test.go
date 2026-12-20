@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -65,6 +66,9 @@ func TestWebhookConformance(t *testing.T) {
 			switch c.Signature {
 			case "v1":
 				sig = SignWebhook(c.Secret, body, now.Add(time.Duration(c.Skew)*time.Second))
+			case "v1_overlap": // a rotation: one v1 for a secret the receiver no longer holds, one for its own
+				at := now.Add(time.Duration(c.Skew) * time.Second)
+				sig = SignWebhook("the old secret", body, at) + ",v1=" + strings.Split(SignWebhook(c.Secret, body, at), ",v1=")[1]
 			case "bad":
 				sig = SignWebhook("another secret", body, now)
 			case "sha256":

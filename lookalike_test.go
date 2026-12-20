@@ -197,7 +197,7 @@ func TestManagementConformance(t *testing.T) {
 				for k, v := range r.URL.Query() {
 					q[k] = v[0]
 				}
-				got := map[string]any{"method": r.Method, "path": r.URL.Path, "query": q}
+				got := map[string]any{"method": r.Method, "path": r.URL.EscapedPath(), "query": q}
 				want := map[string]any{"method": ex.Request["method"], "path": ex.Request["path"], "query": ex.Request["query"]}
 				if want["query"] == nil {
 					want["query"] = map[string]any{}
@@ -216,7 +216,16 @@ func TestManagementConformance(t *testing.T) {
 				}
 			}))
 			defer srv.Close()
-			cl, _ := New(Options{BaseURL: srv.URL, ClientID: "i", ClientSecret: "s", TokenURL: srv.URL + "/api/oauth/token", MaxRetries: 0})
+			// result links point at the platform host; the fake serves them too
+			to, _ := url.Parse(srv.URL)
+			hc := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+				if r.URL.Host != to.Host {
+					r = r.Clone(r.Context())
+					r.URL.Scheme, r.URL.Host = to.Scheme, to.Host
+				}
+				return http.DefaultTransport.RoundTrip(r)
+			})}
+			cl, _ := New(Options{BaseURL: srv.URL, ClientID: "i", ClientSecret: "s", TokenURL: srv.URL + "/api/oauth/token", MaxRetries: 0, HTTP: hc})
 			ctx := context.Background()
 			s := func(k string) string { v, _ := c.Call[k].(string); return v }
 			i := func(k string) int { v, _ := c.Call[k].(float64); return int(v) }
@@ -256,14 +265,23 @@ func TestManagementConformance(t *testing.T) {
 				res, err = cl.Billing(ctx)
 			case "vocabulary.install":
 				m, _ := c.Call["merge"].(bool)
-				res, err = cl.InstallVocabulary(ctx, s("version"), m)
+				res, err = cl.InstallVocabularyPack(ctx, s("version"), s("pack"), m)
 			case "tombstone.get":
 				res, err = cl.Tombstone(ctx, s("subject"))
 			case "tombstone.lift":
 				res, err = cl.LiftTombstone(ctx, s("subject"), s("reason"))
+			case "members.tokens": // list, then end one token when the case names it
+				res, err = cl.MembersTokens(ctx, s("userId"), map[string]any{"orgId": s("orgId")})
+				if rv := s("revoke"); err == nil && rv != "" {
+					res, err = cl.MembersRevokeToken(ctx, s("userId"), rv, map[string]any{"orgId": s("orgId")})
+				}
+			case "recommend.bulk.download":
+				res, err = cl.RecommendBulkDownload(ctx, s("id"))
 			default:
-				// shortcut: the Go client has no method for this op yet (node Admin, CLI and MCP do); add it with its case
-				t.Skipf("no Go client method for op %v", c.Call["op"])
+				var ok bool
+				if res, err, ok = callGenOp(ctx, cl, c.Call); !ok {
+					t.Fatalf("no Go client method for op %v", c.Call["op"])
+				}
 			}
 			if n != len(c.Exchanges) {
 				t.Errorf("%d requests, want %d", n, len(c.Exchanges))
@@ -283,12 +301,16 @@ func TestManagementConformance(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !reflect.DeepEqual(normal(res), normal(c.Result)) {
+			if !within(normal(c.Result), normal(res)) {
 				t.Fatalf("result %v, want %v", res, c.Result)
 			}
 		})
 	}
 }
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 // normal round-trips through JSON so typed nils and maps compare like the fixture.
 func normal(v any) any {
@@ -296,4 +318,33 @@ func normal(v any) any {
 	var out any
 	_ = json.Unmarshal(b, &out)
 	return out
+}
+
+// within: every field of want is in got with the same value (extra response fields are fine).
+func within(want, got any) bool {
+	switch w := want.(type) {
+	case map[string]any:
+		g, ok := got.(map[string]any)
+		if !ok {
+			return false
+		}
+		for k, v := range w {
+			if !within(v, g[k]) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		g, ok := got.([]any)
+		if !ok || len(g) != len(w) {
+			return false
+		}
+		for i := range w {
+			if !within(w[i], g[i]) {
+				return false
+			}
+		}
+		return true
+	}
+	return reflect.DeepEqual(want, got)
 }
