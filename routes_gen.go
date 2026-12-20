@@ -51,6 +51,8 @@ const (
 	RouteRefunds                = "/v1/refunds"
 	RouteRefund                 = "/v1/refunds/{id}"
 	RoutePredictionScoresLookup = "/v1/predictions/scores/lookup"
+	RouteCatalogAvailability    = "/v1/catalogs/availability"
+	RouteCatalogSignals         = "/v1/catalogs/signals"
 	RouteEmbedTokens            = "/v1/embed-tokens"
 	RouteWhoami                 = "/v1/whoami"
 	RouteProfileWearers         = "/v1/profiles/{subject}/wearers"
