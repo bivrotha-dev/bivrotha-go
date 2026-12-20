@@ -26,6 +26,14 @@ func (c *Client) mgmt(path string, q url.Values) string {
 			q.Del(k)
 		}
 	}
+	// Environment selects the data space (prod is the default and is not sent); a per-call value wins.
+	if _, own := q["environment"]; !own && c.o.Environment != "" && c.o.Environment != "prod" {
+		withEnv := url.Values{"environment": {c.o.Environment}}
+		for k, v := range q {
+			withEnv[k] = v
+		}
+		q = withEnv // a copy: the caller's query is never changed
+	}
 	qs := q.Encode()
 	if _, own := q["orgId"]; c.o.Org != "" && !own { // orgId first, like the py SDK
 		qs = strings.TrimSuffix("orgId="+url.QueryEscape(c.o.Org)+"&"+qs, "&")

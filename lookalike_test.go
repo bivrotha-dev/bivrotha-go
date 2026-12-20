@@ -225,9 +225,13 @@ func TestManagementConformance(t *testing.T) {
 				}
 				return http.DefaultTransport.RoundTrip(r)
 			})}
-			cl, _ := New(Options{BaseURL: srv.URL, ClientID: "i", ClientSecret: "s", TokenURL: srv.URL + "/api/oauth/token", MaxRetries: 0, HTTP: hc})
-			ctx := context.Background()
 			s := func(k string) string { v, _ := c.Call[k].(string); return v }
+			opts := Options{BaseURL: srv.URL, ClientID: "i", ClientSecret: "s", TokenURL: srv.URL + "/api/oauth/token", MaxRetries: 0, HTTP: hc}
+			if env := s("adminEnvironment"); env != "" { // OP-12: the data-space environment is sent next to the org
+				opts.Environment, opts.Org = env, s("orgId")
+			}
+			cl, _ := New(opts)
+			ctx := context.Background()
 			i := func(k string) int { v, _ := c.Call[k].(float64); return int(v) }
 			aq := AspectsQuery{Search: s("search"), Domain: s("domain"), Sensitivity: s("sensitivity"), Cursor: s("cursor"), Type: s("type"), Origin: s("origin"), Limit: i("limit")}
 			collect := func(p *Pager) (any, error) {

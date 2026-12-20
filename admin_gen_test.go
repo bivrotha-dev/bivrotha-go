@@ -13,6 +13,7 @@ func callGenOp(ctx context.Context, c *Client, call map[string]any) (any, error,
 			m[k] = v
 		}
 		delete(m, "op")
+		delete(m, "adminEnvironment")
 		for _, k := range skip {
 			delete(m, k)
 		}
@@ -343,6 +344,96 @@ func callGenOp(ctx context.Context, c *Client, call map[string]any) (any, error,
 		return r, err, true
 	case "predictions.create":
 		r, err := c.PredictionsCreate(ctx, obj("model"))
+		return r, err, true
+	case "regionMoves.plan":
+		r, err := c.RegionMovesPlan(ctx, rest())
+		return r, err, true
+	case "regionMoves.cancel":
+		r, err := c.RegionMovesCancel(ctx, s("id"), rest("id"))
+		return r, err, true
+	case "sandbox.seed":
+		r, err := c.SandboxSeed(ctx, rest())
+		return r, err, true
+	case "sandbox.clear":
+		r, err := c.SandboxClear(ctx, rest())
+		return r, err, true
+	case "legal.networkAgreement":
+		r, err := c.LegalNetworkAgreement(ctx, rest())
+		return r, err, true
+	case "legal.signNetworkAgreement":
+		r, err := c.LegalSignNetworkAgreement(ctx, rest())
+		return r, err, true
+	case "network.report":
+		r, err := c.NetworkReport(ctx, rest())
+		return r, err, true
+	case "network.reports":
+		r, err := c.NetworkReports(ctx, rest())
+		return r, err, true
+	case "audiences.update":
+		r, err := c.AudiencesUpdate(ctx, s("id"), obj("body"))
+		return r, err, true
+	case "market.activate":
+		r, err := c.MarketActivate(ctx, s("licenseId"), rest("licenseId"))
+		return r, err, true
+	case "market.exportLicense":
+		r, err := c.MarketExportLicense(ctx, s("licenseId"), rest("licenseId"))
+		return r, err, true
+	case "market.insight":
+		r, err := c.MarketInsight(ctx, s("licenseId"), rest("licenseId"))
+		return r, err, true
+	case "market.deliveries":
+		r, err := c.MarketDeliveries(ctx, s("licenseId"), rest("licenseId"))
+		return r, err, true
+	case "market.listingLicenses":
+		r, err := c.MarketListingLicenses(ctx, s("listingId"), rest("listingId"))
+		return r, err, true
+	case "market.ledger":
+		r, err := c.MarketLedger(ctx, rest())
+		return r, err, true
+	case "market.statements":
+		r, err := c.MarketStatements(ctx, rest())
+		return r, err, true
+	case "billing.profile":
+		r, err := c.BillingProfile(ctx, rest())
+		return r, err, true
+	case "billing.setProfile":
+		r, err := c.BillingSetProfile(ctx, rest())
+		return r, err, true
+	case "billing.portal":
+		r, err := c.BillingPortal(ctx, rest())
+		return r, err, true
+	case "billing.changePlan":
+		r, err := c.BillingChangePlan(ctx, rest())
+		return r, err, true
+	case "billing.estimate":
+		r, err := c.BillingEstimate(ctx, rest())
+		return r, err, true
+	case "billing.usageExport":
+		r, err := c.BillingUsageExport(ctx, obj("args"))
+		return r, err, true
+	case "alertKinds.list":
+		r, err := c.AlertKindsList(ctx, rest())
+		return r, err, true
+	case "orgs.get":
+		r, err := c.OrgsGet(ctx, s("orgId"), rest("orgId"))
+		return r, err, true
+	case "orgs.update":
+		r, err := c.OrgsUpdate(ctx, s("orgId"), obj("body"))
+		return r, err, true
+	case "properties.promote":
+		r, err := c.PropertiesPromote(ctx, s("id"), rest("id"))
+		return r, err, true
+	case "interests.settings.get":
+		r, err := c.InterestsSettingsGet(ctx, rest())
+		return r, err, true
+	case "interests.settings.set":
+		r, err := c.InterestsSettingsSet(ctx, rest())
+		return r, err, true
+	case "aspects.coverage":
+		r, err := c.AspectsCoverage(ctx, rest())
+		return r, err, true
+	case "aspects.refreshCoverage":
+		r, err := c.AspectsRefreshCoverage(ctx, rest())
 		return r, err, true
 	}
 	return nil, nil, false

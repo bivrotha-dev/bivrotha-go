@@ -528,3 +528,153 @@ func (c *Client) ComputedTraitsUpdate(ctx context.Context, p map[string]any) (an
 func (c *Client) PredictionsCreate(ctx context.Context, model map[string]any) (any, error) {
 	return c.mgmtCall(ctx, "POST", "/predictions", []string{}, model, mgmtOpt{Body: bodyWhole})
 }
+
+// RegionMovesPlan calls POST /region-moves; the result is the decoded JSON.
+func (c *Client) RegionMovesPlan(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/region-moves", []string{}, p, mgmtOpt{Body: bodyRest, Defaults: map[string]any{"dryRun": true}})
+}
+
+// RegionMovesCancel calls POST /region-moves/{…}/cancel; the result is the decoded JSON.
+func (c *Client) RegionMovesCancel(ctx context.Context, id string, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/region-moves/{}/cancel", []string{id}, p, mgmtOpt{Body: bodyRest, Query: []string{"orgId"}})
+}
+
+// SandboxSeed calls POST /sandbox/seed; the result is the decoded JSON.
+func (c *Client) SandboxSeed(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/sandbox/seed", []string{}, p, mgmtOpt{Body: bodyRest, Query: []string{"orgId"}})
+}
+
+// SandboxClear calls DELETE /sandbox/seed; the result is the decoded JSON.
+func (c *Client) SandboxClear(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "DELETE", "/sandbox/seed", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// LegalNetworkAgreement calls GET /legal/network-agreement; the result is the decoded JSON.
+func (c *Client) LegalNetworkAgreement(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/legal/network-agreement", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// LegalSignNetworkAgreement calls POST /legal/network-agreement; the result is the decoded JSON.
+func (c *Client) LegalSignNetworkAgreement(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/legal/network-agreement", []string{}, p, mgmtOpt{Body: bodyRest})
+}
+
+// NetworkReport calls POST /network/reports; the result is the decoded JSON.
+func (c *Client) NetworkReport(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/network/reports", []string{}, p, mgmtOpt{Body: bodyRest})
+}
+
+// NetworkReports calls GET /network/reports; the result is the decoded JSON.
+func (c *Client) NetworkReports(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/network/reports", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// AudiencesUpdate calls PUT /audiences/{…}; the result is the decoded JSON.
+func (c *Client) AudiencesUpdate(ctx context.Context, id string, body map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "PUT", "/audiences/{}", []string{id}, body, mgmtOpt{Body: bodyWhole})
+}
+
+// MarketActivate calls POST /licenses/{…}/activate; the result is the decoded JSON.
+func (c *Client) MarketActivate(ctx context.Context, licenseId string, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/licenses/{}/activate", []string{licenseId}, p, mgmtOpt{Body: bodyRest})
+}
+
+// MarketExportLicense calls POST /licenses/{…}/exports; the result is the decoded JSON.
+func (c *Client) MarketExportLicense(ctx context.Context, licenseId string, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/licenses/{}/exports", []string{licenseId}, p, mgmtOpt{Body: bodyRest})
+}
+
+// MarketInsight calls GET /licenses/{…}/insight; the result is the decoded JSON.
+func (c *Client) MarketInsight(ctx context.Context, licenseId string, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/licenses/{}/insight", []string{licenseId}, p, mgmtOpt{Body: bodyNone})
+}
+
+// MarketDeliveries calls GET /licenses/{…}/deliveries; the result is the decoded JSON.
+func (c *Client) MarketDeliveries(ctx context.Context, licenseId string, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/licenses/{}/deliveries", []string{licenseId}, p, mgmtOpt{Body: bodyNone})
+}
+
+// MarketListingLicenses calls GET /listings/{…}/licenses; the result is the decoded JSON.
+func (c *Client) MarketListingLicenses(ctx context.Context, listingId string, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/listings/{}/licenses", []string{listingId}, p, mgmtOpt{Body: bodyNone})
+}
+
+// MarketLedger calls GET /market/ledger; the result is the decoded JSON.
+func (c *Client) MarketLedger(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/market/ledger", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// MarketStatements calls GET /market/statements; the result is the decoded JSON.
+func (c *Client) MarketStatements(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/market/statements", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// BillingProfile calls GET /billing/profile; the result is the decoded JSON.
+func (c *Client) BillingProfile(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/billing/profile", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// BillingSetProfile calls PUT /billing/profile; the result is the decoded JSON.
+func (c *Client) BillingSetProfile(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "PUT", "/billing/profile", []string{}, p, mgmtOpt{Body: bodyRest})
+}
+
+// BillingPortal calls GET /billing/portal; the result is the decoded JSON.
+func (c *Client) BillingPortal(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/billing/portal", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// BillingChangePlan calls POST /billing; the result is the decoded JSON.
+func (c *Client) BillingChangePlan(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/billing", []string{}, p, mgmtOpt{Body: bodyRest})
+}
+
+// BillingEstimate calls POST /billing/estimate; the result is the decoded JSON.
+func (c *Client) BillingEstimate(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/billing/estimate", []string{}, p, mgmtOpt{Body: bodyRest})
+}
+
+// BillingUsageExport calls GET /billing/usage-export; the result is the decoded JSON.
+func (c *Client) BillingUsageExport(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/billing/usage-export", []string{}, p, mgmtOpt{Body: bodyNone, Defaults: map[string]any{"format": "json"}})
+}
+
+// AlertKindsList calls GET /observability/alert-kinds; the result is the decoded JSON.
+func (c *Client) AlertKindsList(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/observability/alert-kinds", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// OrgsGet calls GET /orgs/{…}; the result is the decoded JSON.
+func (c *Client) OrgsGet(ctx context.Context, orgId string, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/orgs/{}", []string{orgId}, p, mgmtOpt{Body: bodyNone})
+}
+
+// OrgsUpdate calls PATCH /orgs/{…}; the result is the decoded JSON.
+func (c *Client) OrgsUpdate(ctx context.Context, orgId string, body map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "PATCH", "/orgs/{}", []string{orgId}, body, mgmtOpt{Body: bodyWhole})
+}
+
+// PropertiesPromote calls POST /properties/{…}/promote; the result is the decoded JSON.
+func (c *Client) PropertiesPromote(ctx context.Context, id string, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/properties/{}/promote", []string{id}, p, mgmtOpt{Body: bodyRest, Query: []string{"orgId"}, Defaults: map[string]any{"dryRun": true}})
+}
+
+// InterestsSettingsGet calls GET /interests/settings; the result is the decoded JSON.
+func (c *Client) InterestsSettingsGet(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/interests/settings", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// InterestsSettingsSet calls PUT /interests/settings; the result is the decoded JSON.
+func (c *Client) InterestsSettingsSet(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "PUT", "/interests/settings", []string{}, p, mgmtOpt{Body: bodyRest})
+}
+
+// AspectsCoverage calls GET /aspects/coverage; the result is the decoded JSON.
+func (c *Client) AspectsCoverage(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/aspects/coverage", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// AspectsRefreshCoverage calls POST /aspects/coverage/refresh; the result is the decoded JSON.
+func (c *Client) AspectsRefreshCoverage(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/aspects/coverage/refresh", []string{}, p, mgmtOpt{Body: bodyNone})
+}

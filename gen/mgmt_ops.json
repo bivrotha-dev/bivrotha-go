@@ -882,5 +882,256 @@
   "args": [],
   "body": "whole",
   "bodyArg": "model"
+ },
+ {
+  "op": "regionMoves.plan",
+  "method": "POST",
+  "path": "/region-moves",
+  "args": [],
+  "body": "rest",
+  "defaults": {
+   "dryRun": true
+  }
+ },
+ {
+  "op": "regionMoves.cancel",
+  "method": "POST",
+  "path": "/region-moves/{}/cancel",
+  "args": [
+   "id"
+  ],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "sandbox.seed",
+  "method": "POST",
+  "path": "/sandbox/seed",
+  "args": [],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "sandbox.clear",
+  "method": "DELETE",
+  "path": "/sandbox/seed",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "legal.networkAgreement",
+  "method": "GET",
+  "path": "/legal/network-agreement",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "legal.signNetworkAgreement",
+  "method": "POST",
+  "path": "/legal/network-agreement",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "network.report",
+  "method": "POST",
+  "path": "/network/reports",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "network.reports",
+  "method": "GET",
+  "path": "/network/reports",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "audiences.update",
+  "method": "PUT",
+  "path": "/audiences/{}",
+  "args": [
+   "id"
+  ],
+  "body": "whole",
+  "bodyArg": "body"
+ },
+ {
+  "op": "market.activate",
+  "method": "POST",
+  "path": "/licenses/{}/activate",
+  "args": [
+   "licenseId"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "market.exportLicense",
+  "method": "POST",
+  "path": "/licenses/{}/exports",
+  "args": [
+   "licenseId"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "market.insight",
+  "method": "GET",
+  "path": "/licenses/{}/insight",
+  "args": [
+   "licenseId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "market.deliveries",
+  "method": "GET",
+  "path": "/licenses/{}/deliveries",
+  "args": [
+   "licenseId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "market.listingLicenses",
+  "method": "GET",
+  "path": "/listings/{}/licenses",
+  "args": [
+   "listingId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "market.ledger",
+  "method": "GET",
+  "path": "/market/ledger",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "market.statements",
+  "method": "GET",
+  "path": "/market/statements",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "billing.profile",
+  "method": "GET",
+  "path": "/billing/profile",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "billing.setProfile",
+  "method": "PUT",
+  "path": "/billing/profile",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "billing.portal",
+  "method": "GET",
+  "path": "/billing/portal",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "billing.changePlan",
+  "method": "POST",
+  "path": "/billing",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "billing.estimate",
+  "method": "POST",
+  "path": "/billing/estimate",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "billing.usageExport",
+  "method": "GET",
+  "path": "/billing/usage-export",
+  "args": [],
+  "body": "none",
+  "defaults": {
+   "format": "json"
+  },
+  "argsKey": "args"
+ },
+ {
+  "op": "alertKinds.list",
+  "method": "GET",
+  "path": "/observability/alert-kinds",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "orgs.get",
+  "method": "GET",
+  "path": "/orgs/{}",
+  "args": [
+   "orgId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "orgs.update",
+  "method": "PATCH",
+  "path": "/orgs/{}",
+  "args": [
+   "orgId"
+  ],
+  "body": "whole",
+  "bodyArg": "body"
+ },
+ {
+  "op": "properties.promote",
+  "method": "POST",
+  "path": "/properties/{}/promote",
+  "args": [
+   "id"
+  ],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ],
+  "defaults": {
+   "dryRun": true
+  }
+ },
+ {
+  "op": "interests.settings.get",
+  "method": "GET",
+  "path": "/interests/settings",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "interests.settings.set",
+  "method": "PUT",
+  "path": "/interests/settings",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "aspects.coverage",
+  "method": "GET",
+  "path": "/aspects/coverage",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "aspects.refreshCoverage",
+  "method": "POST",
+  "path": "/aspects/coverage/refresh",
+  "args": [],
+  "body": "none"
  }
 ]
