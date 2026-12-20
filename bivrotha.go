@@ -679,6 +679,8 @@ type RecommendRequest struct {
 	Offset   *int   `json:"offset,omitempty"`
 	// Simulate answers as if the person had these interests, preferences and views.
 	Simulate map[string]any `json:"simulate,omitempty"`
+	// Wearer ranks for one of the subject's wearers (PF-20).
+	Wearer string `json:"wearer,omitempty"`
 }
 
 // RecommendRange is a number range: set the bounds you want (Gte/Gt, Lte/Lt).
