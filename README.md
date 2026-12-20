@@ -78,6 +78,7 @@ for p.Next(ctx) {
 }
 if errors.Is(p.Err(), bivrotha.ErrInvalidCursor) { /* restart without a cursor */ }
 _, err = c.SetAspectOverride(ctx, "demographics.age_band", map[string]any{"label": "Age group"})
+if errors.Is(err, bivrotha.ErrQuotaExceeded) { /* never retried; err.(*bivrotha.Error).Meter, .ResetsAt, .UpgradeURL */ }
 if errors.Is(err, bivrotha.ErrPlanUpgradeRequired) { /* err.(*bivrotha.Error).RequiredPlan */ }
 ```
 

@@ -91,6 +91,7 @@ type FieldError struct {
 var (
 	ErrPlanUpgradeRequired = errors.New("bivrotha: plan_upgrade_required")
 	ErrInvalidCursor       = errors.New("bivrotha: invalid_cursor")
+	ErrQuotaExceeded       = errors.New("bivrotha: quota_exceeded")
 )
 
 // Error is returned for non-retryable (or exhausted) HTTP failures. Code, Message, Fields,
@@ -111,26 +112,42 @@ type Error struct {
 	retryable *bool
 	// Set on 402 plan_upgrade_required.
 	RequiredPlan, Feature string
+	// Set on 429 quota_exceeded (OP-45), never retried: the quota on Meter is used up until ResetsAt
+	// (RFC 3339); Scope is "plan" or "dev_allowance"; RetryAfter is the seconds to the reset.
+	Meter    string
+	Scope    string
+	Limit    int
+	Used     int
+	ResetsAt string
+
+	UpgradeURL string
 }
 
 func newError(status int, body string) *Error {
 	var j struct {
-		Error     string       `json:"error"`
-		Code      string       `json:"code"`
-		Message   string       `json:"message"`
-		Fields    []FieldError `json:"fields"`
-		RequestID string       `json:"requestId"`
-		Docs      string       `json:"docs"`
-		Retryable *bool        `json:"retryable"`
-		RetryAt   float64      `json:"retryAfter"`
-		Required  string       `json:"requiredPlan"`
-		Feature   string       `json:"feature"`
+		Error      string       `json:"error"`
+		Code       string       `json:"code"`
+		Message    string       `json:"message"`
+		Fields     []FieldError `json:"fields"`
+		RequestID  string       `json:"requestId"`
+		Docs       string       `json:"docs"`
+		Retryable  *bool        `json:"retryable"`
+		RetryAt    float64      `json:"retryAfter"`
+		Required   string       `json:"requiredPlan"`
+		Feature    string       `json:"feature"`
+		Meter      string       `json:"meter"`
+		Scope      string       `json:"scope"`
+		Limit      int          `json:"limit"`
+		Used       int          `json:"used"`
+		ResetsAt   string       `json:"resetsAt"`
+		UpgradeURL string       `json:"upgradeUrl"`
 	}
 	_ = json.Unmarshal([]byte(body), &j) // non-JSON bodies keep the zero values
 	e := &Error{
 		Status: status, Body: body, Code: j.Error, Message: j.Message,
 		Fields: j.Fields, RequestID: j.RequestID, Docs: j.Docs,
 		RequiredPlan: j.Required, Feature: j.Feature,
+		Meter: j.Meter, Scope: j.Scope, Limit: j.Limit, Used: j.Used, ResetsAt: j.ResetsAt, UpgradeURL: j.UpgradeURL,
 		retryable: j.Retryable, RetryAfter: int(math.Ceil(j.RetryAt)),
 	}
 	if e.Code == "" {
@@ -160,16 +177,17 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("bivrotha: http %d %s: %s", e.Status, e.Code, e.Message)
 }
 
-// Is matches ErrPlanUpgradeRequired and ErrInvalidCursor by Code.
+// Is matches ErrPlanUpgradeRequired, ErrInvalidCursor and ErrQuotaExceeded by Code.
 func (e *Error) Is(target error) bool {
 	return (target == ErrPlanUpgradeRequired && e.Code == "plan_upgrade_required") ||
-		(target == ErrInvalidCursor && e.Code == "invalid_cursor")
+		(target == ErrInvalidCursor && e.Code == "invalid_cursor") ||
+		(target == ErrQuotaExceeded && e.Code == "quota_exceeded")
 }
 
 // Retryable is the body's retryable when the server sent it, else true for 408, 429 and 5xx.
-// Never 429 erase_rate_limited: the hourly erase limit does not clear by retrying; wait RetryAfter seconds.
+// Never 429 quota_exceeded (used up until ResetsAt) or erase_rate_limited: the hourly erase limit does not clear by retrying; wait RetryAfter seconds.
 func (e *Error) Retryable() bool {
-	if e.Code == "erase_rate_limited" {
+	if e.Code == "erase_rate_limited" || e.Code == "quota_exceeded" {
 		return false
 	}
 	if e.retryable != nil {
