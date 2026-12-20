@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"reflect"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -46,6 +47,9 @@ type Flag struct {
 	Environments   []string      `json:"environments,omitempty"`
 	StartAt        string        `json:"start_at,omitempty"`
 	EndAt          string        `json:"end_at,omitempty"`
+	// Epoch (AJ-83) is raised each time an experiment on the flag starts or resumes. It is part of
+	// the exposure memory's key, so a new epoch sends each exposure again. Absent: 0.
+	Epoch int `json:"epoch,omitempty"`
 }
 
 // FlagContext is everything an evaluation may look at. Subject should be the account id once
@@ -423,13 +427,13 @@ func (c *Client) FlagDecision(ctx context.Context, key, subject string, o FlagOp
 	d.Reason = "default"
 	if d.Exposure {
 		d.Reason = "evaluated"
-		c.expose(ctx, key, d.Variant, subject)
+		c.expose(ctx, key, d.Variant, subject, f.Epoch)
 	}
 	return d
 }
 
-func (c *Client) expose(ctx context.Context, key, variant, subject string) {
-	k := key + "\x00" + variant + "\x00" + subject
+func (c *Client) expose(ctx context.Context, key, variant, subject string, epoch int) {
+	k := key + "\x00" + variant + "\x00" + subject + "\x00" + strconv.Itoa(epoch)
 	c.mu.Lock()
 	if c.exposed == nil || len(c.exposed) >= 50_000 { // bounded; readouts dedupe repeats
 		c.exposed = map[string]bool{}

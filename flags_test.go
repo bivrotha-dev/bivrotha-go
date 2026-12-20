@@ -113,6 +113,59 @@ func TestClientFlagStickyTypedAndOneExposure(t *testing.T) {
 	}
 }
 
+// AJ-83: the epoch is part of the exposure memory's key: a raised epoch sends the exposure again.
+func TestClientExposureEpochSendsAgainOnlyWhenRaised(t *testing.T) {
+	v := loadFlagVectors(t)
+	var mu sync.Mutex
+	epoch, posts := 0, 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.Method == "GET" {
+			flags := make([]Flag, len(v.Flags))
+			copy(flags, v.Flags)
+			for i := range flags {
+				flags[i].Epoch = epoch
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"environment": "prod", "flags": flags})
+			return
+		}
+		posts++
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer srv.Close()
+	c, _ := New(Options{BaseURL: srv.URL, APIKey: "s", PropertyID: "p", FlagsMode: "poll"})
+	c.SetConsent("analytics", "personalization")
+	ctx := context.Background()
+	serve := func() {
+		for i := 0; i < 2; i++ {
+			c.Flag(ctx, "checkout", "acct-42", FlagOptions{})
+		}
+	}
+	sent := func() int { mu.Lock(); defer mu.Unlock(); return posts }
+	serve()
+	if sent() != 1 {
+		t.Fatalf("first epoch: %d exposures", sent())
+	}
+	mu.Lock()
+	epoch = 1
+	mu.Unlock()
+	if err := c.RefreshFlags(ctx); err != nil {
+		t.Fatal(err)
+	}
+	serve()
+	if sent() != 2 {
+		t.Fatalf("raised epoch: %d exposures, want 2", sent())
+	}
+	if err := c.RefreshFlags(ctx); err != nil {
+		t.Fatal(err)
+	}
+	serve()
+	if sent() != 2 {
+		t.Fatalf("same epoch: %d exposures, want 2", sent())
+	}
+}
+
 func TestReadSSESplitsCommentsAndCRLF(t *testing.T) {
 	in := "retry: 5000\n\n: ping\n\nevent: flags\r\nid: \"e2\"\r\ndata: {\"a\":\ndata: 1}\r\n\r\n"
 	var got []sseEvent
