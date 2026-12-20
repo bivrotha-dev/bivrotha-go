@@ -42,6 +42,7 @@ const (
 	RouteAliasBatch             = "/v1/alias/batch"
 	RoutePredictionScoresLookup = "/v1/predictions/scores/lookup"
 	RouteWhoami                 = "/v1/whoami"
+	RouteRecommendBatch         = "/v1/recommend/batch"
 	RouteProfileContacts        = "/v1/profiles/{subject}/contacts"
 	RouteProfileContact         = "/v1/profiles/{subject}/contacts/{id}"
 	RouteImportStatus           = "/v1/import/status"
