@@ -846,5 +846,26 @@
    "id"
   ],
   "body": "none"
+ },
+ {
+  "op": "catalogs.complements.get",
+  "method": "GET",
+  "path": "/catalogs/complements",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "catalogs.complements.put",
+  "method": "PUT",
+  "path": "/catalogs/complements",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "catalogs.complements.delete",
+  "method": "DELETE",
+  "path": "/catalogs/complements",
+  "args": [],
+  "body": "none"
  }
 ]

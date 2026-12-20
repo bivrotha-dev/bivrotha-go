@@ -646,6 +646,13 @@ func (c *Client) GetGroup(
 // vector score into other strategies, and an anchor without a vector answers fallback "no_vector".
 const StrategyVisuallySimilar = "visually_similar"
 
+// StrategyComplements ranks the items of the categories that go with the anchor's category, the
+// manual map plus what buyers purchased together (RC-63). Rules {"complements": {"weights": {"price":
+// 0.2, "style": 0.2, "owner": 0.1, "coBuy": 0.15}}} sets the score weights (0 turns a term off); a
+// category with no complement answers fallback "no_complements". CatalogsComplementsGet, Put and
+// Delete manage the map.
+const StrategyComplements = "complements"
+
 // ItemWithVectors returns item with its vectors per declared space (client spaces; a nil slice
 // removes the stored vector), for CatalogUpsert (PUT /catalogs/items, RC-62).
 func ItemWithVectors(item map[string]any, vectors map[string][]float64) map[string]any {

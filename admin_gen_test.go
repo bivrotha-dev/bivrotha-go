@@ -329,6 +329,15 @@ func callGenOp(ctx context.Context, c *Client, call map[string]any) (any, error,
 	case "recommend.bulk.cancel":
 		r, err := c.RecommendBulkCancel(ctx, s("id"), rest("id"))
 		return r, err, true
+	case "catalogs.complements.get":
+		r, err := c.CatalogsComplementsGet(ctx, rest())
+		return r, err, true
+	case "catalogs.complements.put":
+		r, err := c.CatalogsComplementsPut(ctx, rest())
+		return r, err, true
+	case "catalogs.complements.delete":
+		r, err := c.CatalogsComplementsDelete(ctx, rest())
+		return r, err, true
 	}
 	return nil, nil, false
 }
