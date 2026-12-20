@@ -409,7 +409,7 @@ func callGenOp(ctx context.Context, c *Client, call map[string]any) (any, error,
 		r, err := c.BillingEstimate(ctx, rest())
 		return r, err, true
 	case "billing.usageExport":
-		r, err := c.BillingUsageExport(ctx, obj("args"))
+		r, err := c.BillingUsageExport(ctx, rest())
 		return r, err, true
 	case "alertKinds.list":
 		r, err := c.AlertKindsList(ctx, rest())
