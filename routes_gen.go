@@ -36,6 +36,8 @@ const (
 	RouteAppChallenge           = "/v1/app-tokens/challenge"
 	RouteAppTokens              = "/v1/app-tokens"
 	RouteConsentSelf            = "/v1/consent/self"
+	RouteConsentBatch           = "/v1/consent/batch"
+	RouteConsentLookup          = "/v1/consent/lookup"
 	RouteStatus                 = "/v1/status"
 	RouteEventFates             = "/v1/events/fates"
 	RouteRules                  = "/v1/rules"
