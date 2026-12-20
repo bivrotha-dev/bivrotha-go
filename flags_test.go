@@ -34,7 +34,7 @@ type flagVectors struct {
 }
 
 func loadFlagVectors(t *testing.T) flagVectors {
-	raw, err := os.ReadFile("../flags-v2-vectors.json")
+	raw, err := os.ReadFile("testdata/flags-v2-vectors.json")
 	if err != nil {
 		t.Fatal(err)
 	}

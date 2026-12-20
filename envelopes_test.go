@@ -60,7 +60,7 @@ func TestSendEnvelopesRefusesAnEmptyOrOversizedBatchWithoutARequest(t *testing.T
 
 // signedEnvelopeBatch cases of sdk/conformance.json (IN-41).
 func TestSignedEnvelopeBatchConformance(t *testing.T) {
-	raw, err := os.ReadFile("../conformance.json")
+	raw, err := os.ReadFile("testdata/conformance.json")
 	if err != nil {
 		t.Fatal(err)
 	}
