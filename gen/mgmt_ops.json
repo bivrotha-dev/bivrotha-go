@@ -1062,8 +1062,7 @@
   "body": "none",
   "defaults": {
    "format": "json"
-  },
-  "argsKey": "args"
+  }
  },
  {
   "op": "alertKinds.list",
