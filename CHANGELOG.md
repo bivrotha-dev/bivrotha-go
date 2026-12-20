@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `StrategyComplements`, `CatalogsComplementsGet`, `CatalogsComplementsPut` and `CatalogsComplementsDelete` (RC-63, RC-P29): the complements strategy (complete the look) with `Rules["complements"]` weights and the `no_complements` fallback, and the catalog complement map (manual rows and learned pairs).
 - `StrategyVisuallySimilar` and `ItemWithVectors(item, vectors)` (RC-62, RC-P28): the visually_similar strategy with `Vector`, `Weights["vectors"]`, `Rules["vectorBlend"]` and the `no_vector` fallback, and item vectors per declared space for `CatalogUpsert`.
 - `SizeEntry` and `SetSizes(ctx, subject, sizes)` write the `sizes` preference (PF-72, PF-P40): an entry per garment domain and sizing system; empty `System`, `Scale`, `Width` and `Length` are left out.
 - `CatalogChanges` (`GET /catalogs/changes`), `CatalogImport`, `CatalogDelete(reason)` and `CatalogUpsertEffects` (`profile_only` or `none` for a history load; `all` sends nothing); `reason "sold"` logs a delete as a sale (MK-44).

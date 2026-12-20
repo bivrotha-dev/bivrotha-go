@@ -503,3 +503,18 @@ func (c *Client) RecommendBulkList(ctx context.Context, p map[string]any) (any, 
 func (c *Client) RecommendBulkCancel(ctx context.Context, id string, p map[string]any) (any, error) {
 	return c.mgmtCall(ctx, "DELETE", "/recommend/bulk/{}", []string{id}, p, mgmtOpt{Body: bodyNone})
 }
+
+// CatalogsComplementsGet calls GET /catalogs/complements; the result is the decoded JSON.
+func (c *Client) CatalogsComplementsGet(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "GET", "/catalogs/complements", []string{}, p, mgmtOpt{Body: bodyNone})
+}
+
+// CatalogsComplementsPut calls PUT /catalogs/complements; the result is the decoded JSON.
+func (c *Client) CatalogsComplementsPut(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "PUT", "/catalogs/complements", []string{}, p, mgmtOpt{Body: bodyRest})
+}
+
+// CatalogsComplementsDelete calls DELETE /catalogs/complements; the result is the decoded JSON.
+func (c *Client) CatalogsComplementsDelete(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "DELETE", "/catalogs/complements", []string{}, p, mgmtOpt{Body: bodyNone})
+}

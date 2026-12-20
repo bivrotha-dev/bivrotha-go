@@ -76,3 +76,14 @@ func TestItemWithVectorsKeepsTheItemAndSendsNullToRemove(t *testing.T) {
 		t.Fatalf("got %s", rb)
 	}
 }
+
+// RC-63: the complements strategy carries its weights in Rules, and the catalog map has typed calls.
+func TestStrategyComplementsBody(t *testing.T) {
+	rb, _ := json.Marshal(RecommendRequest{
+		Strategy: StrategyComplements, ItemID: "T1",
+		Rules: map[string]any{"complements": map[string]any{"weights": map[string]any{"price": 0.3}}},
+	})
+	if string(rb) != `{"strategy":"complements","itemId":"T1","rules":{"complements":{"weights":{"price":0.3}}}}` {
+		t.Fatalf("got %s", rb)
+	}
+}
