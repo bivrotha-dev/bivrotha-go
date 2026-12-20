@@ -92,6 +92,8 @@ var (
 	ErrPlanUpgradeRequired = errors.New("bivrotha: plan_upgrade_required")
 	ErrInvalidCursor       = errors.New("bivrotha: invalid_cursor")
 	ErrQuotaExceeded       = errors.New("bivrotha: quota_exceeded")
+	// ErrCursorExpired is a paged recommend cursor past its 30 minutes (410 cursor_expired): start again without a cursor.
+	ErrCursorExpired = errors.New("bivrotha: cursor_expired")
 )
 
 // Error is returned for non-retryable (or exhausted) HTTP failures. Code, Message, Fields,
@@ -181,7 +183,8 @@ func (e *Error) Error() string {
 func (e *Error) Is(target error) bool {
 	return (target == ErrPlanUpgradeRequired && e.Code == "plan_upgrade_required") ||
 		(target == ErrInvalidCursor && e.Code == "invalid_cursor") ||
-		(target == ErrQuotaExceeded && e.Code == "quota_exceeded")
+		(target == ErrQuotaExceeded && e.Code == "quota_exceeded") ||
+		(target == ErrCursorExpired && e.Code == "cursor_expired")
 }
 
 // Retryable is the body's retryable when the server sent it, else true for 408, 429 and 5xx.
@@ -718,6 +721,52 @@ type RecommendRequest struct {
 	// {"candidates": [{"id": "x", "bid": 0.4}], "positions": [2, 6], "minRelevance": 0.2, "max": 2}.
 	// A placed item answers sponsored: true and reason sponsored; always show the Sponsored label.
 	Sponsored map[string]any `json:"sponsored,omitempty"`
+	// Paging true stores the whole ranked list (up to 1000 items) for 30 minutes after its last read and
+	// answers nextCursor (RC-50); send it as Cursor for the next page, or use RecommendPages.
+	// Not with CandidateIDs, Candidates or a Mix.
+	Paging bool `json:"paging,omitempty"`
+	// Cursor is the nextCursor of an earlier paged answer: the next Limit items of the same list. Only
+	// Limit and Fields may accompany it; an expired list answers 410 cursor_expired (ErrCursorExpired).
+	Cursor string `json:"cursor,omitempty"`
+	// Mix blends 2 to 5 strategies into one list (RC-58), interleaved by Share. Not with Strategy,
+	// CandidateIDs or Candidates. The answer's strategy is "mix" and its "mix" lists what each served (MixServed).
+	Mix []RecommendMixEntry `json:"mix,omitempty"`
+}
+
+// RecommendMixEntry is one component of RecommendRequest.Mix: the shares are relative and normalised to sum to 1.
+type RecommendMixEntry struct {
+	Strategy string `json:"strategy"`
+	// Share is greater than 0.
+	Share float64 `json:"share"`
+	// ItemID and ItemIDs (at most 50) are the anchors of this component alone; SegmentID is its segment (popular_in_segment).
+	ItemID    string   `json:"itemId,omitempty"`
+	ItemIDs   []string `json:"itemIds,omitempty"`
+	SegmentID string   `json:"segmentId,omitempty"`
+}
+
+// RecommendMixServed is what one component of a blended answer served.
+type RecommendMixServed struct {
+	Strategy string  `json:"strategy"`
+	Share    float64 `json:"share"`
+	Served   int     `json:"served"`
+	// Fallback is why it served nothing: no_subject, no_consent, cold_start, unknown_item ...
+	Fallback string `json:"fallback,omitempty"`
+}
+
+// MixServed reads the "mix" list of a blended Recommend result.
+func MixServed(res map[string]any) []RecommendMixServed {
+	var out []RecommendMixServed
+	if l, ok := res["mix"].([]any); ok {
+		for _, x := range l {
+			m, _ := x.(map[string]any)
+			s, _ := m["strategy"].(string)
+			share, _ := m["share"].(float64)
+			served, _ := m["served"].(float64)
+			fb, _ := m["fallback"].(string)
+			out = append(out, RecommendMixServed{Strategy: s, Share: share, Served: int(served), Fallback: fb})
+		}
+	}
+	return out
 }
 
 // RecommendRange is a number range: set the bounds you want (Gte/Gt, Lte/Lt).
@@ -784,4 +833,25 @@ func (c *Client) Recommend(ctx context.Context, r RecommendRequest) (map[string]
 	var out map[string]any
 	err := c.send(ctx, "POST", RouteRecommend, r, "", &out)
 	return out, err
+}
+
+// RecommendPages pages through one ranked list (RC-50): it sends r with Paging, then each page's
+// nextCursor (with Limit and Fields), and calls fn with every page until the last or until fn
+// returns an error. Limit (1 to 100) is the page size, so a list reaches up to 1000 items.
+func (c *Client) RecommendPages(ctx context.Context, r RecommendRequest, fn func(page map[string]any) error) error {
+	r.Paging, r.Cursor = true, ""
+	for {
+		page, err := c.Recommend(ctx, r)
+		if err != nil {
+			return err
+		}
+		if err := fn(page); err != nil {
+			return err
+		}
+		next, _ := page["nextCursor"].(string)
+		if next == "" {
+			return nil
+		}
+		r = RecommendRequest{Cursor: next, Limit: r.Limit, Fields: r.Fields}
+	}
 }
