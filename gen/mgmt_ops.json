@@ -867,5 +867,20 @@
   "path": "/catalogs/complements",
   "args": [],
   "body": "none"
+ },
+ {
+  "op": "computedTraits.update",
+  "method": "PUT",
+  "path": "/computed-traits",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "predictions.create",
+  "method": "POST",
+  "path": "/predictions",
+  "args": [],
+  "body": "whole",
+  "bodyArg": "model"
  }
 ]
