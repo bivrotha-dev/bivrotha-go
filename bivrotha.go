@@ -642,6 +642,14 @@ type RecommendRequest struct {
 	Purpose    string           `json:"purpose,omitempty"`
 	// PersonalWeight (0 to 1) blends the caller's candidate scores with the person's own taste.
 	PersonalWeight float64 `json:"personalWeight,omitempty"`
+	// Scope narrows the request to one catalog owner, e.g. {"owner":"shop-1"} (MK-P9).
+	Scope map[string]any `json:"scope,omitempty"`
+	// Preferences are per-key rules for stated preferences: {"brand":{"mode":"lift","weight":0.5}} (MK-P9).
+	Preferences map[string]any `json:"preferences,omitempty"`
+	// Session is the intent of this conversation, for this call only (MK-P9).
+	Session map[string]any `json:"session,omitempty"`
+	// Wearer ranks for one of the subject's wearers (PF-20).
+	Wearer string `json:"wearer,omitempty"`
 }
 
 // RemovedItem is one candidate the edge left out of a recommendation, with why:
