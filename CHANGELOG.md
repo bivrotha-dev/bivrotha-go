@@ -8,6 +8,8 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 - `RecommendRequest` sends `Weights`, `Scope`, `Preferences`, `Session`, `Context`, `Consent`, `Query`, `SearchID`, `Offset` and `Simulate`; `AspectsQuery` has `Type` and `Origin`; `AspectWith(ctx, key, AspectOptions{Depth, Types, MinWeight})` reads the relation graph.
 - A 429 `quota_exceeded` is never retried (even from an older server) and its `*Error` carries `Meter`, `Scope`, `Limit`, `Used`, `ResetsAt` and `UpgradeURL`; `errors.Is(err, ErrQuotaExceeded)` matches it (OP-45).
+- `RecommendFilters` and `RecommendRange` (the typed `RecommendRequest.Filters`): attributes as a value, an any-of list or a number range, `ExcludeAttributes`, `ExcludeOwners`, `ExcludeBrands`, `ExcludeCategories`, `CreatedSince`, `HasImage`. `RecommendRequest.Filters` is now `any`: pass a `RecommendFilters` or a map. `RemovedItem.By` names the list behind a removal (`hidden_owners`).
+- `HideOwner`, `Follow` and `Unfollow`: the stated lists `hidden_owners`, `followed_owners`, `followed_brands` and `followed_categories`; use `Strategy: "from_followed"` to rank the owners a person follows.
 - `Jobs()` (management API): `List`, `Get`, `Cancel` and `Wait` for long-running operations; `Wait` returns a
   `*Error` with code `job_wait_timeout` when the job is still running at the timeout.
 - `Consent(ctx, subject)`: the stored consent of the person a subject belongs to (`GET /v1/consent/{subject}`).

@@ -653,11 +653,12 @@ type RecommendRequest struct {
 	// Candidates: re-rank with attributes, e.g. {"id":"x","brand":"Nike","size":"10.5","price":74}.
 	Candidates []map[string]any `json:"candidates,omitempty"`
 	SeenIDs    []string         `json:"seenIds,omitempty"`
-	Filters    map[string]any   `json:"filters,omitempty"`
-	Rules      map[string]any   `json:"rules,omitempty"`
-	Fields     []string         `json:"fields,omitempty"`
-	Limit      int              `json:"limit,omitempty"`
-	Purpose    string           `json:"purpose,omitempty"`
+	// Filters is a RecommendFilters, or a map for a filter this version does not name.
+	Filters any            `json:"filters,omitempty"`
+	Rules   map[string]any `json:"rules,omitempty"`
+	Fields  []string       `json:"fields,omitempty"`
+	Limit   int            `json:"limit,omitempty"`
+	Purpose string         `json:"purpose,omitempty"`
 	// PersonalWeight (0 to 1) blends the caller's candidate scores with the person's own taste.
 	PersonalWeight float64 `json:"personalWeight,omitempty"`
 	// Weights blends the strategies' signals, e.g. {"vector": 0.5}.
@@ -680,11 +681,48 @@ type RecommendRequest struct {
 	Simulate map[string]any `json:"simulate,omitempty"`
 }
 
+// RecommendRange is a number range: set the bounds you want (Gte/Gt, Lte/Lt).
+type RecommendRange struct {
+	Gte *float64 `json:"gte,omitempty"`
+	Gt  *float64 `json:"gt,omitempty"`
+	Lte *float64 `json:"lte,omitempty"`
+	Lt  *float64 `json:"lt,omitempty"`
+}
+
+// RecommendFilters are the filters of a recommend request (docs/recommendations.md, "Every
+// filter, and how it matches"). A value of Attributes / ExcludeAttributes is a scalar (equal), a
+// list (any of, at most 100) or a RecommendRange. A category also covers the ones below it.
+type RecommendFilters struct {
+	PriceMin          *float64       `json:"priceMin,omitempty"`
+	PriceMax          *float64       `json:"priceMax,omitempty"`
+	Currency          string         `json:"currency,omitempty"`
+	Categories        []string       `json:"categories,omitempty"`
+	Brands            []string       `json:"brands,omitempty"`
+	Owners            []string       `json:"owners,omitempty"`
+	Locale            string         `json:"locale,omitempty"`
+	Attributes        map[string]any `json:"attributes,omitempty"`
+	ExcludeAttributes map[string]any `json:"excludeAttributes,omitempty"`
+	ExcludeOwners     []string       `json:"excludeOwners,omitempty"`
+	ExcludeBrands     []string       `json:"excludeBrands,omitempty"`
+	ExcludeCategories []string       `json:"excludeCategories,omitempty"`
+	// CreatedSince is RFC 3339: only items listed at or after it.
+	CreatedSince string `json:"createdSince,omitempty"`
+	// HasImage true: only items with an image; false: only items without.
+	HasImage         *bool    `json:"hasImage,omitempty"`
+	InStock          *bool    `json:"inStock,omitempty"`
+	ExcludeSeen      *bool    `json:"excludeSeen,omitempty"`
+	ExcludePurchased *bool    `json:"excludePurchased,omitempty"`
+	ExcludeIDs       []string `json:"excludeIds,omitempty"`
+	KnownOnly        *bool    `json:"knownOnly,omitempty"`
+}
+
 // RemovedItem is one candidate the edge left out of a recommendation, with why:
 // seen, viewed, purchased, hidden, excluded or filtered.
 type RemovedItem struct {
 	ID     string `json:"id"`
 	Reason string `json:"reason"`
+	// By names the stated list behind the reason, such as hidden_owners; empty when there is none.
+	By string `json:"by,omitempty"`
 }
 
 // Removed reads the "removed" list of a Recommend result.
@@ -695,7 +733,8 @@ func Removed(res map[string]any) []RemovedItem {
 			m, _ := x.(map[string]any)
 			id, _ := m["id"].(string)
 			r, _ := m["reason"].(string)
-			out = append(out, RemovedItem{id, r})
+			by, _ := m["by"].(string)
+			out = append(out, RemovedItem{ID: id, Reason: r, By: by})
 		}
 	}
 	return out

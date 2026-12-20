@@ -167,7 +167,8 @@ func TestRecommendConformance(t *testing.T) {
 			removed, _ := c.Response.(map[string]any)["removed"].([]any) // most cases have none
 			for _, x := range removed {
 				m := x.(map[string]any)
-				want = append(want, RemovedItem{m["id"].(string), m["reason"].(string)})
+				by, _ := m["by"].(string)
+				want = append(want, RemovedItem{ID: m["id"].(string), Reason: m["reason"].(string), By: by})
 			}
 			if rm := Removed(res); !reflect.DeepEqual(rm, want) {
 				t.Fatalf("removed %v, want %v", rm, want)
