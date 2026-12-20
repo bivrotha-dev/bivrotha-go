@@ -518,3 +518,13 @@ func (c *Client) CatalogsComplementsPut(ctx context.Context, p map[string]any) (
 func (c *Client) CatalogsComplementsDelete(ctx context.Context, p map[string]any) (any, error) {
 	return c.mgmtCall(ctx, "DELETE", "/catalogs/complements", []string{}, p, mgmtOpt{Body: bodyNone})
 }
+
+// ComputedTraitsUpdate calls PUT /computed-traits; the result is the decoded JSON.
+func (c *Client) ComputedTraitsUpdate(ctx context.Context, p map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "PUT", "/computed-traits", []string{}, p, mgmtOpt{Body: bodyRest})
+}
+
+// PredictionsCreate calls POST /predictions; the result is the decoded JSON.
+func (c *Client) PredictionsCreate(ctx context.Context, model map[string]any) (any, error) {
+	return c.mgmtCall(ctx, "POST", "/predictions", []string{}, model, mgmtOpt{Body: bodyWhole})
+}

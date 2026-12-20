@@ -338,6 +338,12 @@ func callGenOp(ctx context.Context, c *Client, call map[string]any) (any, error,
 	case "catalogs.complements.delete":
 		r, err := c.CatalogsComplementsDelete(ctx, rest())
 		return r, err, true
+	case "computedTraits.update":
+		r, err := c.ComputedTraitsUpdate(ctx, rest())
+		return r, err, true
+	case "predictions.create":
+		r, err := c.PredictionsCreate(ctx, obj("model"))
+		return r, err, true
 	}
 	return nil, nil, false
 }
