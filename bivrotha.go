@@ -663,6 +663,8 @@ type RecommendRequest struct {
 	PersonalWeight float64 `json:"personalWeight,omitempty"`
 	// Weights blends the strategies' signals, e.g. {"vector": 0.5}.
 	Weights map[string]any `json:"weights,omitempty"`
+	// Vector (RC-62, strategy visually_similar) ranks against this instead of the anchor's stored vector: {"space": "image", "values": [...]} or {"text": "..."}.
+	Vector map[string]any `json:"vector,omitempty"`
 	// Scope narrows the answer, e.g. {"owner": "seller-A"}.
 	Scope map[string]any `json:"scope,omitempty"`
 	// Preferences are per-rule modes, e.g. {"price_band": {"mode": "lift", "weight": 1}}.
