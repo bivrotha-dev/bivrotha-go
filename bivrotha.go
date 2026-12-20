@@ -681,6 +681,10 @@ type RecommendRequest struct {
 	Simulate map[string]any `json:"simulate,omitempty"`
 	// Wearer ranks for one of the subject's wearers (PF-20).
 	Wearer string `json:"wearer,omitempty"`
+	// Sponsored places paid candidates at fixed positions among the organic items (RC-69):
+	// {"candidates": [{"id": "x", "bid": 0.4}], "positions": [2, 6], "minRelevance": 0.2, "max": 2}.
+	// A placed item answers sponsored: true and reason sponsored; always show the Sponsored label.
+	Sponsored map[string]any `json:"sponsored,omitempty"`
 }
 
 // RecommendRange is a number range: set the bounds you want (Gte/Gt, Lte/Lt).
