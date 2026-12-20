@@ -1,0 +1,850 @@
+[
+ {
+  "op": "dsr.exportLink",
+  "method": "POST",
+  "path": "/dsr/{}/export",
+  "args": [
+   "id"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "dsr.bulk",
+  "method": "POST",
+  "path": "/dsr/bulk",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "dsr.bulkStatus",
+  "method": "GET",
+  "path": "/dsr/bulk/{}",
+  "args": [
+   "jobId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "dsr.create",
+  "method": "POST",
+  "path": "/dsr",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "dsr.jurisdictions",
+  "method": "GET",
+  "path": "/dsr/jurisdictions",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "dsr.decide",
+  "method": "POST",
+  "path": "/dsr/{}/decision",
+  "args": [
+   "id"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "dsr.extend",
+  "method": "PATCH",
+  "path": "/dsr/{}",
+  "args": [
+   "id"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "rights.getPolicy",
+  "method": "GET",
+  "path": "/consent/rights-policy",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "rights.putPolicy",
+  "method": "PUT",
+  "path": "/consent/rights-policy",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "rights.decide",
+  "method": "POST",
+  "path": "/rights/{}/decision",
+  "args": [
+   "id"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "sensitiveTerms.get",
+  "method": "GET",
+  "path": "/consent/sensitive-terms",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "schemaSettings.put",
+  "method": "PUT",
+  "path": "/schemas/settings",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "identity.contacts.list",
+  "method": "GET",
+  "path": "/identity/contacts",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "identity.contacts.remove",
+  "method": "DELETE",
+  "path": "/identity/contacts/{}",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "audit.list",
+  "method": "GET",
+  "path": "/audit",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "audit.actions",
+  "method": "GET",
+  "path": "/audit/actions",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "webhooks.replay",
+  "method": "POST",
+  "path": "/webhooks/{}/replay",
+  "args": [
+   "id"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "operatorAccess.list",
+  "method": "GET",
+  "path": "/operator-access",
+  "args": [],
+  "body": "none",
+  "rename": {
+   "status": "filter[status]"
+  }
+ },
+ {
+  "op": "operatorAccess.approve",
+  "method": "POST",
+  "path": "/operator-access/{}/approve",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "operatorAccess.deny",
+  "method": "POST",
+  "path": "/operator-access/{}/deny",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "operatorAccess.revoke",
+  "method": "POST",
+  "path": "/operator-access/{}/revoke",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "limits.get",
+  "method": "GET",
+  "path": "/limits",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "limits.requestIncrease",
+  "method": "POST",
+  "path": "/limits/increase-requests",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "limits.increaseRequests",
+  "method": "GET",
+  "path": "/limits/increase-requests",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "properties.create",
+  "method": "POST",
+  "path": "/properties",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "aspects.sizeConversions",
+  "method": "GET",
+  "path": "/aspects/size-conversions",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "taxonomy.propose",
+  "method": "POST",
+  "path": "/taxonomy/proposals",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "taxonomy.proposals",
+  "method": "GET",
+  "path": "/taxonomy/proposals",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "aspects.changes",
+  "method": "GET",
+  "path": "/aspects/changes",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "aspects.allChanges",
+  "method": "GET",
+  "path": "/aspects/changes",
+  "args": [],
+  "body": "none",
+  "pager": {
+   "items": "items",
+   "next": "nextCursor"
+  }
+ },
+ {
+  "op": "integration.verify",
+  "method": "POST",
+  "path": "/integrations/{}/verify",
+  "args": [
+   "id"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "connectors.backfill",
+  "method": "POST",
+  "path": "/connectors/{}/{}/backfill",
+  "args": [
+   "connector",
+   "sourceKey"
+  ],
+  "body": "whole",
+  "bodyArg": "body"
+ },
+ {
+  "op": "connectors.backfillStatus",
+  "method": "GET",
+  "path": "/connectors/{}/{}/backfill",
+  "args": [
+   "connector",
+   "sourceKey"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "connectors.test",
+  "method": "POST",
+  "path": "/connectors/{}/{}/test",
+  "args": [
+   "connector",
+   "sourceKey"
+  ],
+  "body": "whole",
+  "bodyArg": "body"
+ },
+ {
+  "op": "connectors.stats",
+  "method": "GET",
+  "path": "/connectors/{}/{}/stats",
+  "args": [
+   "connector",
+   "sourceKey"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "profileChangeSettings.get",
+  "method": "GET",
+  "path": "/profiles/change-settings",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "profileChangeSettings.set",
+  "method": "PUT",
+  "path": "/profiles/change-settings",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "mappings.suggestions",
+  "method": "GET",
+  "path": "/mappings/suggestions",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "taxonomy.proposal",
+  "method": "GET",
+  "path": "/taxonomy/proposals/{}",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "eventSensitiveTerms.get",
+  "method": "GET",
+  "path": "/events/sensitive-terms",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "sensitivity.checkBatch",
+  "method": "POST",
+  "path": "/events/sensitivity-check",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "catalogSensitivity.get",
+  "method": "GET",
+  "path": "/catalogs/sensitivity",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "support.report",
+  "method": "POST",
+  "path": "/support/tickets",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "support.get",
+  "method": "GET",
+  "path": "/support/tickets/{}",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "requests.deprecated",
+  "method": "GET",
+  "path": "/requests",
+  "args": [],
+  "body": "none",
+  "fixed": {
+   "deprecated": "1"
+  }
+ },
+ {
+  "op": "billing.sla",
+  "method": "GET",
+  "path": "/billing/sla",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "billing.claimSla",
+  "method": "POST",
+  "path": "/billing/sla/claims",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "status.probes",
+  "method": "GET",
+  "path": "/status/probes",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "requests.list",
+  "method": "GET",
+  "path": "/requests",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "requests.stats",
+  "method": "GET",
+  "path": "/requests/stats",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "logDrains.create",
+  "method": "POST",
+  "path": "/log-drains",
+  "args": [],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "logDrains.test",
+  "method": "POST",
+  "path": "/log-drains/{}/test",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "logDrains.update",
+  "method": "PATCH",
+  "path": "/log-drains/{}",
+  "args": [
+   "id"
+  ],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "logDrains.replay",
+  "method": "POST",
+  "path": "/log-drains/{}/replay",
+  "args": [
+   "id"
+  ],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "members.tokens",
+  "method": "GET",
+  "path": "/users/{}/tokens",
+  "args": [
+   "userId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "members.revokeToken",
+  "method": "DELETE",
+  "path": "/users/{}/tokens/{}",
+  "args": [
+   "userId",
+   "tokenId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "members.remove",
+  "method": "DELETE",
+  "path": "/users/{}",
+  "args": [
+   "userId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "readiness.get",
+  "method": "GET",
+  "path": "/properties/{}/readiness",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "properties.move",
+  "method": "POST",
+  "path": "/properties/{}/move",
+  "args": [
+   "id"
+  ],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "moves.accept",
+  "method": "POST",
+  "path": "/properties/moves/{}/accept",
+  "args": [
+   "moveId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "properties.regionMove",
+  "method": "POST",
+  "path": "/properties/{}/region-move",
+  "args": [
+   "id"
+  ],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "orgs.regionMigrationReport",
+  "method": "GET",
+  "path": "/orgs/{}/region-migration",
+  "args": [
+   "orgId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "properties.reset",
+  "method": "POST",
+  "path": "/properties/{}/reset",
+  "args": [
+   "id"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "properties.seed",
+  "method": "POST",
+  "path": "/properties/{}/seed",
+  "args": [
+   "id"
+  ],
+  "body": "rest",
+  "defaults": {
+   "vocabulary": "v1"
+  }
+ },
+ {
+  "op": "properties.seedStatus",
+  "method": "GET",
+  "path": "/properties/{}/seed",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "properties.delete",
+  "method": "DELETE",
+  "path": "/properties/{}",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "properties.purge",
+  "method": "DELETE",
+  "path": "/properties/{}",
+  "args": [
+   "id"
+  ],
+  "body": "none",
+  "fixed": {
+   "purge": "now"
+  }
+ },
+ {
+  "op": "properties.restore",
+  "method": "POST",
+  "path": "/properties/{}/restore",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "propertyGroups.create",
+  "method": "POST",
+  "path": "/property-groups",
+  "args": [],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "propertyGroups.update",
+  "method": "PATCH",
+  "path": "/property-groups/{}",
+  "args": [
+   "id"
+  ],
+  "body": "rest",
+  "query": [
+   "orgId"
+  ]
+ },
+ {
+  "op": "propertyGroups.properties",
+  "method": "GET",
+  "path": "/property-groups/{}/properties",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "interests.aliases.set",
+  "method": "PUT",
+  "path": "/interests/aliases",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "interests.aliases.list",
+  "method": "GET",
+  "path": "/interests/aliases",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "interests.aliases.remove",
+  "method": "DELETE",
+  "path": "/interests/aliases",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "interests.aliases.apply",
+  "method": "POST",
+  "path": "/interests/aliases/apply",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "interests.aliases.applyState",
+  "method": "GET",
+  "path": "/interests/aliases/apply/{}",
+  "args": [
+   "jobId"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "interests.normalize",
+  "method": "POST",
+  "path": "/interests/normalize",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "profiles.export",
+  "method": "GET",
+  "path": "/profiles/export",
+  "args": [],
+  "body": "none",
+  "pager": {
+   "items": "profiles",
+   "next": "next"
+  },
+  "defaults": {
+   "limit": 200
+  },
+  "time": [
+   "updatedAfter"
+  ]
+ },
+ {
+  "op": "aspects.types",
+  "method": "GET",
+  "path": "/aspects/types",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "aspects.setDomain",
+  "method": "PUT",
+  "path": "/aspects/domains/{}/override",
+  "args": [
+   "domain"
+  ],
+  "body": "rest"
+ },
+ {
+  "op": "aspects.clearDomain",
+  "method": "DELETE",
+  "path": "/aspects/domains/{}/override",
+  "args": [
+   "domain"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "aspects.collisions",
+  "method": "GET",
+  "path": "/aspects/collisions",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "aspects.usage",
+  "method": "GET",
+  "path": "/aspects/usage",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "aspects.scanUsage",
+  "method": "POST",
+  "path": "/aspects/usage/scan",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "aspects.custom.put",
+  "method": "PUT",
+  "path": "/aspects/custom/{}",
+  "args": [
+   "key"
+  ],
+  "body": "whole",
+  "bodyArg": "aspect"
+ },
+ {
+  "op": "aspects.search",
+  "method": "GET",
+  "path": "/aspects/search",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "aspects.suggest",
+  "method": "POST",
+  "path": "/aspects/suggest",
+  "args": [],
+  "body": "whole",
+  "bodyArg": "req"
+ },
+ {
+  "op": "aspects.setMapping",
+  "method": "PUT",
+  "path": "/aspects/mappings",
+  "args": [],
+  "body": "whole",
+  "bodyArg": "mapping"
+ },
+ {
+  "op": "aspects.question",
+  "method": "GET",
+  "path": "/aspects/questions",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "aspects.proposals.create",
+  "method": "POST",
+  "path": "/aspects/proposals",
+  "args": [],
+  "body": "whole",
+  "bodyArg": "proposal"
+ },
+ {
+  "op": "preferences.setBatch",
+  "method": "PUT",
+  "path": "/profiles/preferences/batch",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "profile.stateRules.get",
+  "method": "GET",
+  "path": "/profiles/state-rules",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "profile.stateRules.set",
+  "method": "PUT",
+  "path": "/profiles/state-rules",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "profile.stateRules.clear",
+  "method": "DELETE",
+  "path": "/profiles/state-rules",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "profiles.at",
+  "method": "GET",
+  "path": "/profiles",
+  "args": [],
+  "body": "none",
+  "time": [
+   "at"
+  ]
+ },
+ {
+  "op": "profiles.lookupAt",
+  "method": "POST",
+  "path": "/profiles/lookup",
+  "args": [],
+  "body": "rest",
+  "time": [
+   "at"
+  ]
+ },
+ {
+  "op": "recommend.bulk.create",
+  "method": "POST",
+  "path": "/recommend/bulk",
+  "args": [],
+  "body": "rest"
+ },
+ {
+  "op": "recommend.bulk.get",
+  "method": "GET",
+  "path": "/recommend/bulk/{}",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ },
+ {
+  "op": "recommend.bulk.list",
+  "method": "GET",
+  "path": "/recommend/bulk",
+  "args": [],
+  "body": "none"
+ },
+ {
+  "op": "recommend.bulk.cancel",
+  "method": "DELETE",
+  "path": "/recommend/bulk/{}",
+  "args": [
+   "id"
+  ],
+  "body": "none"
+ }
+]

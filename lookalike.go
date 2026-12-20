@@ -19,6 +19,7 @@ type LookalikeOptions struct {
 type LookalikeScoreOptions struct {
 	Subject map[string]string `json:"subject,omitempty"`
 	Context map[string]any    `json:"context,omitempty"`
+	Explain *bool             `json:"explain,omitempty"` // nil = server default
 }
 
 // Lookalike returns what visitors like this one went on to do (docs/lookalikes.md): conversion,

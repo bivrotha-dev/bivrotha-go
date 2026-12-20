@@ -88,6 +88,14 @@ Jobs of long operations: `c.Jobs().List(ctx, JobsQuery{Status: "running"})`, `Ge
 Also `Aspect(ctx, key, depth)`, `AspectDomains`, `ClearAspectOverride`, `Billing` (with `devLookups`),
 `InstallVocabulary(ctx, "v1", merge)`, `DeleteEvents`, `Refund`, `Refunds`, `CatalogUpsert`.
 
+Every other management operation (data-subject requests, rights policy, limits, log drains, properties and
+their moves, operator access, connectors, interest aliases, recommend bulk runs, profile export, ...) is a method
+named for the Node call: `c.DsrExportLink(ctx, id, params)`, `c.LogDrainsCreate(ctx, params)`,
+`c.OperatorAccessApprove(ctx, id, nil)`. Path ids are arguments; `params` carries the query fields or JSON body
+(a list is comma-joined in a query), and the result is the decoded JSON. Walks (`AspectsAllChanges`,
+`ProfilesExport`) return a `*Pager`; `RecommendBulkDownload` returns the run's rows. The methods are generated
+(`go run`-free: `node gen/gen_mgmt.mjs`) from `gen/mgmt_ops.json`; do not edit `admin_gen.go`.
+
 Tests: `go test ./...` (includes the shared `conformance.json` cases).
 
 ## Flags

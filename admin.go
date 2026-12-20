@@ -2,7 +2,11 @@ package bivrotha
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
+	"net/http"
 	"net/url"
 	"strings"
 )
@@ -22,7 +26,7 @@ func (c *Client) mgmt(path string, q url.Values) string {
 		}
 	}
 	qs := q.Encode()
-	if c.o.Org != "" { // orgId first, like the py SDK
+	if _, own := q["orgId"]; c.o.Org != "" && !own { // orgId first, like the py SDK
 		qs = strings.TrimSuffix("orgId="+url.QueryEscape(c.o.Org)+"&"+qs, "&")
 	}
 	if qs != "" {
@@ -142,4 +146,46 @@ func (c *Client) LiftTombstone(ctx context.Context, subject, reason string) (map
 	var out map[string]any
 	return out, c.send(ctx, "DELETE", c.mgmt("/consent/tombstones", url.Values{"subject": {subject}}),
 		map[string]string{"reason": reason}, "", &out)
+}
+
+// RecommendBulkDownload returns the rows of a done bulk run: it reads the run, then the NDJSON of its
+// result link (no credential is sent to the link). Code "bulk_not_done" while the run has no link.
+func (c *Client) RecommendBulkDownload(ctx context.Context, id string) ([]map[string]any, error) {
+	r, err := c.RecommendBulkGet(ctx, id, nil)
+	if err != nil {
+		return nil, err
+	}
+	run, _ := r.(map[string]any)
+	link, _ := run["resultUrl"].(string)
+	if link == "" {
+		return nil, &Error{Status: 409, Code: "bulk_not_done", Message: fmt.Sprintf("run %s is %v", id, run["status"])}
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", link, nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := c.o.HTTP.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	raw, err := io.ReadAll(res.Body)
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode >= 300 {
+		return nil, &Error{Status: res.StatusCode, Body: string(raw), Code: fmt.Sprintf("http_%d", res.StatusCode), Message: fmt.Sprintf("bulk results: HTTP %d", res.StatusCode)}
+	}
+	rows := []map[string]any{}
+	for _, l := range strings.Split(string(raw), "\n") {
+		if strings.TrimSpace(l) == "" {
+			continue
+		}
+		var row map[string]any
+		if err := json.Unmarshal([]byte(l), &row); err != nil {
+			return nil, err
+		}
+		rows = append(rows, row)
+	}
+	return rows, nil
 }
