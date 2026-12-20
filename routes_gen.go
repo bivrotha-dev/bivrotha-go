@@ -44,6 +44,7 @@ const (
 	RouteWhoami                 = "/v1/whoami"
 	RouteProfileContacts        = "/v1/profiles/{subject}/contacts"
 	RouteProfileContact         = "/v1/profiles/{subject}/contacts/{id}"
+	RouteImportStatus           = "/v1/import/status"
 	RouteConsentChange          = "/v1/consent/changes/{changeId}"
 	RouteHandoffIssue           = "/v1/handoff/issue"
 	RouteHandoffRedeem          = "/v1/handoff/redeem"
