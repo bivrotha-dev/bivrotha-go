@@ -641,6 +641,30 @@ func (c *Client) GetGroup(
 	return out, err
 }
 
+// StrategyVisuallySimilar ranks items whose vector is closest to the anchor's, or to Vector (RC-62).
+// With it, Weights {"vectors": {"image": 0.5}} blends spaces, Rules {"vectorBlend": 0.3} blends the
+// vector score into other strategies, and an anchor without a vector answers fallback "no_vector".
+const StrategyVisuallySimilar = "visually_similar"
+
+// ItemWithVectors returns item with its vectors per declared space (client spaces; a nil slice
+// removes the stored vector), for CatalogUpsert (PUT /catalogs/items, RC-62).
+func ItemWithVectors(item map[string]any, vectors map[string][]float64) map[string]any {
+	out := make(map[string]any, len(item)+1)
+	for k, v := range item {
+		out[k] = v
+	}
+	vs := make(map[string]any, len(vectors))
+	for space, v := range vectors {
+		if v == nil {
+			vs[space] = nil
+		} else {
+			vs[space] = v
+		}
+	}
+	out["vectors"] = vs
+	return out
+}
+
 // RecommendRequest is the one recommend body (docs/recommendations.md).
 type RecommendRequest struct {
 	Subject      string   `json:"subject,omitempty"`
@@ -661,7 +685,7 @@ type RecommendRequest struct {
 	Purpose string         `json:"purpose,omitempty"`
 	// PersonalWeight (0 to 1) blends the caller's candidate scores with the person's own taste.
 	PersonalWeight float64 `json:"personalWeight,omitempty"`
-	// Weights blends the strategies' signals, e.g. {"vector": 0.5}.
+	// Weights blends the strategies' signals, e.g. {"vector": 0.5}; {"vectors": {"image": 0.5}} weighs vector spaces.
 	Weights map[string]any `json:"weights,omitempty"`
 	// Vector (RC-62, strategy visually_similar) ranks against this instead of the anchor's stored vector: {"space": "image", "values": [...]} or {"text": "..."}.
 	Vector map[string]any `json:"vector,omitempty"`

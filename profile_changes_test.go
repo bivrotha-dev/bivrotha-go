@@ -3,6 +3,9 @@ package bivrotha
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 )
@@ -33,4 +36,43 @@ func TestFollowRejectsAnUnknownKindAndFiltersEncode(t *testing.T) {
 	}
 }
 
+func TestSetSizesSendsEntriesWithoutUnsetKeys(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer srv.Close()
+	c, _ := New(Options{BaseURL: srv.URL, APIKey: "k"})
+	c.SetConsent("personalization")
+	ok, err := c.SetSizes(context.Background(), "u1", []SizeEntry{
+		{Domain: "shoes", Value: "10.5", System: "us", Scale: "mens"},
+		{Domain: "tops", Value: "M"},
+	})
+	if err != nil || !ok {
+		t.Fatalf("ok %v err %v", ok, err)
+	}
+	want := `{"values":{"sizes":[{"domain":"shoes","value":"10.5","system":"us","scale":"mens"},{"domain":"tops","value":"M"}]}}`
+	if body != want {
+		t.Fatalf("got %s", body)
+	}
+}
+
 func ptr[T any](v T) *T { return &v }
+
+func TestItemWithVectorsKeepsTheItemAndSendsNullToRemove(t *testing.T) {
+	item := map[string]any{"id": "a"}
+	got := ItemWithVectors(item, map[string][]float64{"image": {0.1, 0.2}, "text": nil})
+	b, _ := json.Marshal(got)
+	if string(b) != `{"id":"a","vectors":{"image":[0.1,0.2],"text":null}}` {
+		t.Fatalf("got %s", b)
+	}
+	if _, ok := item["vectors"]; ok {
+		t.Fatal("input item was changed")
+	}
+	rb, _ := json.Marshal(RecommendRequest{Strategy: StrategyVisuallySimilar, Rules: map[string]any{"vectorBlend": 0.3}})
+	if string(rb) != `{"strategy":"visually_similar","rules":{"vectorBlend":0.3}}` {
+		t.Fatalf("got %s", rb)
+	}
+}

@@ -39,6 +39,25 @@ func (c *Client) ClearPreferences(ctx context.Context, subject string) (map[stri
 	return out, err
 }
 
+// SizeEntry is one entry of the `sizes` preference (PF-72): a size in one garment domain. At most
+// 100 entries, none twice. Domain is shoes (or footwear), tops, bottoms, dresses or outerwear; Value
+// is the size as written in its system (1 to 32 characters); System is us, uk, eu, fr, it, jp, au,
+// intl, alpha, cm, in or mondopoint (empty: the catalog's or org's system is assumed); Scale is
+// mens, womens, kids or unisex. Width and Length are kept, not compared.
+type SizeEntry struct {
+	Domain string `json:"domain"`
+	Value  string `json:"value"`
+	System string `json:"system,omitempty"`
+	Scale  string `json:"scale,omitempty"`
+	Width  string `json:"width,omitempty"`
+	Length string `json:"length,omitempty"`
+}
+
+// SetSizes writes the `sizes` preference: the person's sizes per garment domain and sizing system.
+func (c *Client) SetSizes(ctx context.Context, subject string, sizes []SizeEntry) (bool, error) {
+	return c.SetPreferences(ctx, subject, map[string]any{"sizes": sizes})
+}
+
 // mergeList appends extra to prev, skipping empties and duplicates, keeping order.
 func mergeList(prev any, extra []string) []string {
 	seen := map[string]bool{}

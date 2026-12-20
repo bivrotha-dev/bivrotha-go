@@ -37,7 +37,7 @@ _, err = c.Identify(ctx, bivrotha.Subject{AccountID: "u_1"}, &bivrotha.Contact{E
 | `AliasBatch(ctx, []AliasPair, AliasBatchOptions)`                | `POST /v1/alias/batch`                |
 | `Identify(ctx, Subject, *Contact, Props, purpose) (bool, error)` | `POST /v1/identify`                   |
 | `Features(ctx, subject, patterns, purpose)`                      | `GET /v1/profiles/{subject}/features` |
-| `Recommend(ctx, RecommendRequest)`                               | `POST /v1/recommend`                  |
+| `Recommend(ctx, RecommendRequest)`                               | `POST /v1/recommend` (`StrategyVisuallySimilar`, `Vector`; `ItemWithVectors` for item vectors) |
 | `Revoke(ctx, subject, RevokeOptions)`                            | `POST /v1/consent/revoke`             |
 | `Consent(ctx, subject)`                                          | `GET /v1/consent/{subject}`           |
 | `FlushOffline(ctx)` (with `OfflineDir`)                          | replays the outbox                    |
