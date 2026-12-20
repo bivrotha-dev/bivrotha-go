@@ -231,7 +231,7 @@ func TestAPIVersionHeader(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := c.once(context.Background(), "GET", "/v1/status", nil, ""); err != nil {
+		if _, _, _, err := c.once(context.Background(), "GET", "/v1/status", nil, ""); err != nil {
 			t.Fatal(err)
 		}
 	}
