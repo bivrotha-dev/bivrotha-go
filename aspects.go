@@ -11,11 +11,13 @@ import (
 // AspectsQuery filters GET /aspects; Cursor is ignored by AspectsAll.
 type AspectsQuery struct {
 	Search, Domain, Sensitivity, Cursor string
-	Limit                               int
+	// Type filters by aspect type (comma-separated, e.g. "map,object"); Origin by where it comes from (e.g. "org").
+	Type, Origin string
+	Limit        int
 }
 
 func (q AspectsQuery) values() url.Values {
-	v := url.Values{"search": {q.Search}, "domain": {q.Domain}, "sensitivity": {q.Sensitivity}, "cursor": {q.Cursor}}
+	v := url.Values{"search": {q.Search}, "domain": {q.Domain}, "sensitivity": {q.Sensitivity}, "cursor": {q.Cursor}, "type": {q.Type}, "origin": {q.Origin}}
 	if q.Limit > 0 {
 		v.Set("limit", strconv.Itoa(q.Limit))
 	}
@@ -36,9 +38,28 @@ func (c *Client) AspectsAll(q AspectsQuery) *Pager {
 
 // Aspect returns one aspect with relations and graph; depth 0 = server default (1).
 func (c *Client) Aspect(ctx context.Context, key string, depth int) (map[string]any, error) {
+	return c.AspectWith(ctx, key, AspectOptions{Depth: depth})
+}
+
+// AspectOptions narrows the relation graph of one aspect: Depth hops, Types of relation
+// (comma-separated, e.g. "correlates_with,derived_from") and the MinWeight of an edge.
+type AspectOptions struct {
+	Depth     int
+	Types     string
+	MinWeight float64
+}
+
+// AspectWith is Aspect with the graph options.
+func (c *Client) AspectWith(ctx context.Context, key string, o AspectOptions) (map[string]any, error) {
 	q := url.Values{}
-	if depth > 0 {
-		q.Set("depth", strconv.Itoa(depth))
+	if o.Depth > 0 {
+		q.Set("depth", strconv.Itoa(o.Depth))
+	}
+	if o.Types != "" {
+		q.Set("types", o.Types)
+	}
+	if o.MinWeight > 0 {
+		q.Set("minWeight", strconv.FormatFloat(o.MinWeight, 'f', -1, 64))
 	}
 	var out map[string]any
 	return out, c.send(ctx, "GET", c.mgmt("/aspects/"+url.PathEscape(key), q), nil, "", &out)

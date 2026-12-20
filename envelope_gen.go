@@ -51,11 +51,12 @@ type WireScreen struct {
 
 // WireCampaign is the JSON form of event.v1.Campaign.
 type WireCampaign struct {
-	Source  string `json:"source,omitempty"`
-	Medium  string `json:"medium,omitempty"`
-	Name    string `json:"name,omitempty"`
-	Term    string `json:"term,omitempty"`
-	Content string `json:"content,omitempty"`
+	Source    string `json:"source,omitempty"`
+	Medium    string `json:"medium,omitempty"`
+	Name      string `json:"name,omitempty"`
+	Term      string `json:"term,omitempty"`
+	Content   string `json:"content,omitempty"`
+	Community string `json:"community,omitempty"`
 }
 
 // WireNetwork is the JSON form of event.v1.Network.
@@ -158,7 +159,7 @@ type WireEnvelope struct {
 	Purposes      []string             `json:"purposes,omitempty"`
 	Context       *WireContext         `json:"context,omitempty"`
 	Intrinsic     *WireIntrinsic       `json:"intrinsic,omitempty"`
-	Attributes    map[string]any       `json:"attributes,omitempty"`
+	Attributes    map[string]any       `json:"attributes"`
 	Sharing       any                  `json:"sharing,omitempty"`
 	Provenance    *WireProvenance      `json:"provenance,omitempty"`
 	GroupId       string               `json:"groupId,omitempty"`
