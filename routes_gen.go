@@ -46,6 +46,7 @@ const (
 	RouteWhoami                 = "/v1/whoami"
 	RouteProfileWearers         = "/v1/profiles/{subject}/wearers"
 	RouteProfileWearer          = "/v1/profiles/{subject}/wearers/{wearer}"
+	RouteProfileNextQuestions   = "/v1/profiles/{subject}/next-questions"
 	RouteRecommendBatch         = "/v1/recommend/batch"
 	RouteProfileContacts        = "/v1/profiles/{subject}/contacts"
 	RouteProfileContact         = "/v1/profiles/{subject}/contacts/{id}"
