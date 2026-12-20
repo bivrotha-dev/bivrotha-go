@@ -867,5 +867,12 @@
   "path": "/catalogs/complements",
   "args": [],
   "body": "none"
+ },
+ {
+  "op": "computedTraits.update",
+  "method": "PUT",
+  "path": "/computed-traits",
+  "args": [],
+  "body": "rest"
  }
 ]
