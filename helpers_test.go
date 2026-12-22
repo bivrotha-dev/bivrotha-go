@@ -21,6 +21,7 @@ func TestIdentifierHelpersConformance(t *testing.T) {
 				Name               string
 				Fn, Kind           string
 				Input              any
+				Allow, Deny        []string
 				DefaultCallingCode string
 				Expect             any
 			}
@@ -48,7 +49,7 @@ func TestIdentifierHelpersConformance(t *testing.T) {
 		case "hashIdentifier":
 			got = str(HashIdentifier(c.Kind, c.Input.(string), c.DefaultCallingCode))
 		default:
-			got = ScrubPII(c.Input)
+			got = ScrubPII(c.Input, ScrubOptions{Allow: c.Allow, Deny: c.Deny})
 		}
 		if !reflect.DeepEqual(got, c.Expect) {
 			t.Errorf("%s: got %v want %v", c.Name, got, c.Expect)

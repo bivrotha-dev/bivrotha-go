@@ -10,11 +10,15 @@ import (
 // Identifier helpers (shared vectors: sdk/conformance.d/dx-sdk-helpers.json, run by every SDK).
 
 var (
-	emailInText = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
-	phoneChars  = regexp.MustCompile(`^\+?[\d\s().-]*$`)
-	e164Digits  = regexp.MustCompile(`^[1-9]\d{7,14}$`)
-	callingCode = regexp.MustCompile(`^\d{1,3}$`)
-	sensitive   = []string{"password", "passwd", "secret", "token", "ssn", "cvv", "cvc", "cardnumber", "authorization", "apikey"}
+	emailInText  = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
+	phoneChars   = regexp.MustCompile(`^\+?[\d\s().-]*$`)
+	e164Digits   = regexp.MustCompile(`^[1-9]\d{7,14}$`)
+	callingCode  = regexp.MustCompile(`^\d{1,3}$`)
+	camelBreak   = regexp.MustCompile(`([a-z0-9])([A-Z])`)
+	nonAlnum     = regexp.MustCompile(`[^A-Za-z0-9]+`)
+	secretWords  = map[string]bool{"password": true, "passwd": true, "pwd": true, "passphrase": true, "secret": true, "ssn": true, "cvv": true, "cvc": true, "authorization": true}
+	secretJoined = map[string]bool{"apikey": true, "accesskey": true, "privatekey": true, "secretkey": true, "cardnumber": true, "cardnum": true, "accesstoken": true,
+		"refreshtoken": true, "idtoken": true, "authtoken": true, "apitoken": true, "bearertoken": true, "sessiontoken": true, "csrftoken": true}
 )
 
 // NormalizeEmail returns the trimmed, lower-cased address; for gmail.com and googlemail.com also
@@ -89,31 +93,70 @@ func HashIdentifier(kind, raw, defaultCallingCode string) (string, bool) {
 	return hex.EncodeToString(h[:]), true
 }
 
-// ScrubPII returns a copy of v (maps, slices and strings as encoding/json decodes them) with the
-// value of a sensitive key set to "[redacted]" and email addresses in text set to "[email]".
-func ScrubPII(v any) any {
-	switch x := v.(type) {
-	case string:
-		return emailInText.ReplaceAllString(x, "[email]")
-	case []any:
-		out := make([]any, len(x))
-		for i, e := range x {
-			out[i] = ScrubPII(e)
+// secretKey reports whether a key is secret by its whole segments (camelCase, _, -, .), never by a
+// substring: max_tokens, token_count, tokenizer and passwordless_enabled are not.
+func secretKey(key string) bool {
+	var seg []string
+	for _, p := range nonAlnum.Split(camelBreak.ReplaceAllString(key, "$1 $2"), -1) {
+		if p != "" {
+			seg = append(seg, strings.ToLower(p))
 		}
-		return out
-	case map[string]any:
-		out := make(map[string]any, len(x))
-		for k, e := range x {
-			key := strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(k))
-			out[k] = ScrubPII(e)
-			for _, w := range sensitive {
-				if strings.Contains(key, w) {
+	}
+	if len(seg) == 1 && seg[0] == "token" {
+		return true
+	}
+	for i, w := range seg {
+		if secretWords[w] || secretJoined[w] || (i > 0 && secretJoined[seg[i-1]+w]) {
+			return true
+		}
+	}
+	return false
+}
+
+// ScrubOptions: keys (any case, exact) that are never (Allow) or always (Deny) redacted; Deny wins.
+type ScrubOptions struct{ Allow, Deny []string }
+
+func keySet(l []string) map[string]bool {
+	m := map[string]bool{}
+	for _, k := range l {
+		m[strings.ToLower(k)] = true
+	}
+	return m
+}
+
+// ScrubPII returns a copy of v (maps, slices and strings as encoding/json decodes them) with the value
+// of a secret key set to "[redacted]" and email addresses in text set to "[email]". At most one
+// ScrubOptions is used.
+func ScrubPII(v any, opts ...ScrubOptions) any {
+	var o ScrubOptions
+	if len(opts) > 0 {
+		o = opts[0]
+	}
+	allow, deny := keySet(o.Allow), keySet(o.Deny)
+	var walk func(any) any
+	walk = func(v any) any {
+		switch x := v.(type) {
+		case string:
+			return emailInText.ReplaceAllString(x, "[email]")
+		case []any:
+			out := make([]any, len(x))
+			for i, e := range x {
+				out[i] = walk(e)
+			}
+			return out
+		case map[string]any:
+			out := make(map[string]any, len(x))
+			for k, e := range x {
+				l := strings.ToLower(k)
+				if deny[l] || (!allow[l] && secretKey(k)) {
 					out[k] = "[redacted]"
-					break
+				} else {
+					out[k] = walk(e)
 				}
 			}
+			return out
 		}
-		return out
+		return v
 	}
-	return v
+	return walk(v)
 }
