@@ -6,6 +6,7 @@ All notable changes to this SDK. Format: [Keep a Changelog](https://keepachangel
 
 ### Added
 
+- `NormalizeEmail`, `NormalizePhone`, `HashIdentifier`, `ScrubPII`; `WithSubject(ctx, subject)`, `FromContext(ctx)`, `Client.TrackCtx` and `SubjectMiddleware` for `net/http`.
 - Management methods for the rest of the ops the shared conformance file names: region moves (`RegionMovesPlan`, `RegionMovesCancel`), sandbox seed and clear, network agreement and reports, market licenses, ledger and statements, billing profile, portal, plan change, estimate and usage export, org get and update, `PropertiesPromote`, interest settings and aspect coverage. `Options.Environment` (`dev` or `staging`) now also picks the data space of management calls, sent as `?environment=` (OP-12).
 - `RecommendRequest` carries `CartItemIDs`, `Similarity`, `Since`, `SavedSearchIDs`, `Explain`, `WhyNot` and `Locale`, so the strategies that take them (bundle_with, similar, saved_search_matches, explain, whyNot, locale) can be asked for through the typed request.
 - `SendEnvelopes(ctx, client, ingestURL, secret, envelopes, now)` with `SignedEnvelope` and `EnvelopeResult` (IN-41, IN-P22): sends 1 to `MaxEnvelopeBatch` (100) signed envelopes to a connector source, signed like a webhook, and returns one result per envelope in order; a single envelope the consent lane did not keep has `Lane` `anonymous`.
