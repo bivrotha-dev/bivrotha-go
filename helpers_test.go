@@ -11,7 +11,7 @@ import (
 )
 
 func TestIdentifierHelpersConformance(t *testing.T) {
-	raw, err := os.ReadFile("../conformance.json")
+	raw, err := os.ReadFile("testdata/conformance.json")
 	if err != nil {
 		t.Fatal(err)
 	}
