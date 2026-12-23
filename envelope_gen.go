@@ -26,6 +26,7 @@ type WireApp struct {
 	Build         string `json:"build,omitempty"`
 	Namespace     string `json:"namespace,omitempty"`
 	InstallSource string `json:"installSource,omitempty"`
+	Platform      string `json:"platform,omitempty"`
 }
 
 // WireOs is the JSON form of event.v1.Os.
