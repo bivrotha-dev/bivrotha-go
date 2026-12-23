@@ -14,7 +14,7 @@ import (
 
 func conformanceSection(t *testing.T, name string, into any) {
 	t.Helper()
-	raw, err := os.ReadFile("../conformance.json")
+	raw, err := os.ReadFile("testdata/conformance.json")
 	if err != nil {
 		t.Fatal(err)
 	}
