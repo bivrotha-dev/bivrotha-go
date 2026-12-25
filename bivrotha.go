@@ -63,11 +63,7 @@ type Options struct {
 	MaxRetries   int    // 0 means 3; negative disables retries
 	HTTP         *http.Client
 	Sleep        func(time.Duration)
-	FlagsTTL     time.Duration // poll mode: how long the flag ruleset is cached; 0 means 30s
-	// FlagsMode is "stream" (default: GET /v1/flags/stream keeps the ruleset current within
-	// seconds, started on the first flag call; stop it with Close) or "poll" (ETag re-read per TTL).
-	FlagsMode   string
-	Environment string // overrides the property environment in the flag document; also the data space of management calls (?environment=, prod is not sent)
+	Environment  string // data space of management calls (?environment=, prod is not sent)
 	// OfflineDir, when set, keeps sends that fail transiently in an outbox file there; they are
 	// replayed in order after the next successful send or by FlushOffline.
 	OfflineDir string
@@ -205,9 +201,6 @@ type Client struct {
 	jwt     string
 	jwtExp  time.Time
 	consent map[string]bool // nil = unset = denied
-	flags   *flagCache
-	exposed map[string]bool
-	stream  flagStream
 	outbox  sync.Mutex
 }
 

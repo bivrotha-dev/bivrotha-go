@@ -98,23 +98,8 @@ named for the Node call: `c.DsrExportLink(ctx, id, params)`, `c.LogDrainsCreate(
 
 Tests: `go test ./...` (includes the shared `conformance.json` cases).
 
-## Flags
-
-Flags are evaluated in-process from the cached ruleset (`GET /v1/flags`, re-read every
-`Options.FlagsTTL`, default 30s), with the same hash and rules as the engine and every other SDK
-(pinned by `sdk/flags-v2-vectors.json`). Pass the account id once known as the subject, so a person
-sees one variant on every device. A random assignment tracks one `$exposure` per subject.
-
-```go
-c.SetConsent("analytics", "personalization")
-v := c.Flag(ctx, "checkout", "acct_1", bivrotha.FlagOptions{Traits: map[string]any{"plan": "pro"}})
-limit := bivrotha.FlagValue(ctx, c, "limit", "acct_1", 10.0, bivrotha.FlagOptions{}) // JSON numbers are float64
-d := c.FlagDecision(ctx, "checkout", "acct_1", bivrotha.FlagOptions{}) // Variant, Value, Exposure, Reason
-```
-
 ## Compatibility and support
 
 - Feature support across every SDK: [SDK support matrix](SUPPORT-MATRIX.md). Every SDK runs the one shared conformance file (`sdk/conformance.json`, `testdata/conformance.json` in this repo): consent gating, batching, retries, UUIDv7 ids, purposes.
 - Versioning: semver. Before 1.0 a minor release may change the API and says so in `CHANGELOG.md`; see the [stability promise](STABILITY.md).
-- Flags stay current through `GET /v1/flags/stream` (server-sent events) started on the first flag call; `FlagsMode: "poll"` uses ETag re-reads every `FlagsTTL` instead. `Close()` stops the stream.
 - This repository is a read-only mirror of the SDK in the Bivrotha monorepo. Open issues [here](https://github.com/bivrotha-dev/bivrotha-go/issues/new?template=sdk.yml); changes land upstream and sync automatically.
