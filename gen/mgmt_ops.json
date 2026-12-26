@@ -339,22 +339,6 @@
   "body": "none"
  },
  {
-  "op": "support.report",
-  "method": "POST",
-  "path": "/support/tickets",
-  "args": [],
-  "body": "rest"
- },
- {
-  "op": "support.get",
-  "method": "GET",
-  "path": "/support/tickets/{}",
-  "args": [
-   "id"
-  ],
-  "body": "none"
- },
- {
   "op": "requests.deprecated",
   "method": "GET",
   "path": "/requests",

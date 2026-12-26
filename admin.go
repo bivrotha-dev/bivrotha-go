@@ -90,7 +90,7 @@ func (c *Client) CatalogUpsert(ctx context.Context, catalog, mode string, items 
 }
 
 // CatalogUpsertEffects is CatalogUpsert with the MK-44 effects: "profile_only" or "none" stores the
-// items without letting their changes start journeys (a history load); "all" or "" sends nothing.
+// items quietly (a history load); "all" or "" sends nothing.
 func (c *Client) CatalogUpsertEffects(ctx context.Context, catalog, mode, effects string, items []map[string]any) (map[string]any, error) {
 	if catalog == "" {
 		catalog = "default"
@@ -161,7 +161,7 @@ func (c *Client) CatalogImport(ctx context.Context, opts map[string]any) (map[st
 }
 
 // CatalogDelete calls DELETE /catalogs/items by ids, in chunks of 1000. reason "sold" (MK-44) logs each
-// delete as a sale, which starts the journeys whose entry is a sold change; the default "removed" starts none.
+// delete as a sale; the default is "removed".
 func (c *Client) CatalogDelete(ctx context.Context, catalog string, ids []string, reason string) (map[string]any, error) {
 	if catalog == "" {
 		catalog = "default"

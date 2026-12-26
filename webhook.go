@@ -75,7 +75,7 @@ func VerifyWebhook(secret string, body []byte, header string, tolerance time.Dur
 type WebhookEvent struct {
 	// Type is the event type, e.g. "key.rotate" or "audience_entered".
 	Type string
-	// Family is data, management, alert, incident or journey.
+	// Family is data, management, alert or incident.
 	Family string
 	// DeliveryID is the X-Bivrotha-Delivery id (stable across retries); "" when the sender names none.
 	DeliveryID string
@@ -131,7 +131,7 @@ func webhookError(status int, code, msg string) *Error {
 	return newError(status, string(b))
 }
 
-// webhookTypeOf tells the type of a body that carries no X-Bivrotha-Event (journey sends, or a
+// webhookTypeOf tells the type of a body that carries no X-Bivrotha-Event (for example a
 // bare signature).
 func webhookTypeOf(body []byte) string {
 	var b struct {
@@ -151,11 +151,6 @@ func webhookTypeOf(body []byte) string {
 		return b.Type
 	case b.Source == "bivrotha" && (b.Status == "firing" || b.Status == "resolved"):
 		return "alert." + b.Status
-	case b.Name == "journey.send":
-		if _, failed := b.Attributes["reason"]; failed {
-			return "journey.message_failed"
-		}
-		return "journey.message_sent"
 	case b.Kind != "" && b.ChangeID != nil: // profile change
 		return b.Kind
 	}
