@@ -214,16 +214,6 @@ func (c *Client) CatalogSensitivityGet(ctx context.Context, p map[string]any) (a
 	return c.mgmtCall(ctx, "GET", "/catalogs/sensitivity", []string{}, p, mgmtOpt{Body: bodyNone})
 }
 
-// SupportReport calls POST /support/tickets; the result is the decoded JSON.
-func (c *Client) SupportReport(ctx context.Context, p map[string]any) (any, error) {
-	return c.mgmtCall(ctx, "POST", "/support/tickets", []string{}, p, mgmtOpt{Body: bodyRest})
-}
-
-// SupportGet calls GET /support/tickets/{…}; the result is the decoded JSON.
-func (c *Client) SupportGet(ctx context.Context, id string, p map[string]any) (any, error) {
-	return c.mgmtCall(ctx, "GET", "/support/tickets/{}", []string{id}, p, mgmtOpt{Body: bodyNone})
-}
-
 // RequestsDeprecated calls GET /requests; the result is the decoded JSON.
 func (c *Client) RequestsDeprecated(ctx context.Context, p map[string]any) (any, error) {
 	return c.mgmtCall(ctx, "GET", "/requests", []string{}, p, mgmtOpt{Body: bodyNone, Fixed: map[string]string{"deprecated": "1"}})

@@ -152,12 +152,6 @@ func callGenOp(ctx context.Context, c *Client, call map[string]any) (any, error,
 	case "catalogSensitivity.get":
 		r, err := c.CatalogSensitivityGet(ctx, rest())
 		return r, err, true
-	case "support.report":
-		r, err := c.SupportReport(ctx, rest())
-		return r, err, true
-	case "support.get":
-		r, err := c.SupportGet(ctx, s("id"), rest("id"))
-		return r, err, true
 	case "requests.deprecated":
 		r, err := c.RequestsDeprecated(ctx, rest())
 		return r, err, true
