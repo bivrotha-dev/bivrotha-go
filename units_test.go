@@ -8,7 +8,7 @@ import (
 
 // EV-54: the shared vectors every SDK's units() must reproduce.
 func TestUnitsConformance(t *testing.T) {
-	raw, err := os.ReadFile("../conformance.json")
+	raw, err := os.ReadFile("testdata/conformance.json")
 	if err != nil {
 		t.Fatal(err)
 	}
